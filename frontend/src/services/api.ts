@@ -1,7 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { useAuth } from '../store/auth'
 import type {
-  AdminMission, AdminQueueEntry, AdminSubmission, AdminTeam, ApiEnvelope, AuthPayload, ChatMessage, Mission,
+  AdminMission, AdminQueueAll, AdminQueueEntry, AdminSubmission, AdminTeam, AdminTeamView, AdminUser, AdminUserDetail, ApiEnvelope, AuthPayload, ChatMessage, Mission,
   MissionInput, PlayState, ProfileUpdate, Stats, TeamDetail, User,
 } from '../types'
 import { getInitData } from '../hooks/useTelegram'
@@ -152,8 +152,33 @@ export const api = {
     async matchNow(id: string) {
       return (await http.post<ApiEnvelope<{ teams_formed: number }>>(`/admin/missions/${id}/match-now`)).data.data
     },
-    async teams(missionId?: string) {
-      return (await http.get<ApiEnvelope<AdminTeam[]>>('/admin/teams', { params: missionId ? { mission_id: missionId } : {} })).data.data
+    async teams(missionId?: string, status: 'all' | 'open' | 'finished' = 'all') {
+      return (await http.get<ApiEnvelope<AdminTeam[]>>('/admin/teams', {
+        params: { status, ...(missionId ? { mission_id: missionId } : {}) },
+      })).data.data
+    },
+    async team(id: string) {
+      return (await http.get<ApiEnvelope<AdminTeamView>>(`/admin/teams/${id}`)).data.data
+    },
+    async cancelTeam(id: string) {
+      await http.post(`/admin/teams/${id}/cancel`)
+    },
+    async users(q: string, status: 'all' | 'active' | 'blocked', offset = 0) {
+      return (await http.get<ApiEnvelope<{ total: number; items: AdminUser[] }>>('/admin/users', {
+        params: { q, status, offset, limit: 50 },
+      })).data.data
+    },
+    async user(id: string) {
+      return (await http.get<ApiEnvelope<AdminUserDetail>>(`/admin/users/${id}`)).data.data
+    },
+    async block(id: string) {
+      return (await http.post<ApiEnvelope<AdminUser>>(`/admin/users/${id}/block`)).data.data
+    },
+    async unblock(id: string) {
+      return (await http.post<ApiEnvelope<AdminUser>>(`/admin/users/${id}/unblock`)).data.data
+    },
+    async queueAll() {
+      return (await http.get<ApiEnvelope<AdminQueueAll[]>>('/admin/queue')).data.data
     },
     async submissions() {
       return (await http.get<ApiEnvelope<AdminSubmission[]>>('/admin/submissions')).data.data

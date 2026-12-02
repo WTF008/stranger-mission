@@ -20,6 +20,7 @@ const en: Dict = {
   'error.title': 'Something went wrong',
   'error.expired': 'Your session has expired. Close the app and reopen it from the bot.',
   'error.network': 'Could not reach the server. Check your connection and try again.',
+  'error.blocked': 'Your account is blocked. Contact us through the bot if you have questions.',
   'error.generic': 'An unexpected error occurred.',
 
   'onb.step': 'Step {n} of 3',
@@ -201,6 +202,7 @@ const en: Dict = {
   'sys.mission_failed': 'No attempts left. The mission failed.',
   'sys.mission_expired': 'Mission time is over.',
   'sys.member_left': '{name} left the team. Their clues are now open to everyone.',
+  'sys.team_cancelled': 'The admin cancelled this team.',
   'sys.leader_revote': 'The Team Leader left — vote for a new one.',
 
   'badge.FIRST_MISSION': 'First Mission',

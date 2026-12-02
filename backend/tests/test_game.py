@@ -281,3 +281,51 @@ def test_admin_cannot_change_clue_set_while_playing(client, admin):
     edited = [{**c, "content": c["content"] + "!"} for c in m["clues"]]
     r = client.patch(f"/api/v1/admin/missions/{mid}", headers=admin["h"], json={**MISSION, "clues": edited})
     assert r.status_code == 200 and r.json()["data"]["clues"][0]["content"].endswith("!")
+
+
+def test_admin_users_teams_and_moderation(client, admin):
+    a, b = player(client, 111, "Aziza"), player(client, 112, "Bekzod")
+    player(client, 113, "Nodir", onboard=False)
+    mid = make_mission(client, admin)
+
+    users = client.get("/api/v1/admin/users", headers=admin["h"]).json()["data"]
+    assert users["total"] == 4 and {u["first_name"] for u in users["items"]} >= {"Aziza", "Bekzod", "Nodir", "Ali"}
+    found = client.get("/api/v1/admin/users", headers=admin["h"], params={"q": "bekz"}).json()["data"]
+    assert found["total"] == 1 and found["items"][0]["telegram_id"] == 112
+    by_id = client.get("/api/v1/admin/users", headers=admin["h"], params={"q": "113"}).json()["data"]
+    assert by_id["items"][0]["onboarding_completed"] is False
+
+    client.post(f"/api/v1/missions/{mid}/join", headers=a["h"], json={})
+    q = client.get("/api/v1/admin/queue", headers=admin["h"]).json()["data"]
+    assert len(q) == 1 and q[0]["mission_title"] == "Test Mission"
+    client.post(f"/api/v1/missions/{mid}/join", headers=b["h"], json={})
+    client.post(f"/api/v1/admin/missions/{mid}/match-now", headers=admin["h"])
+    tid = state(client, a)["team_id"]
+
+    # full team view for moderation: every clue with its owner, chat log
+    client.post(f"/api/v1/teams/{tid}/messages", headers=a["h"], json={"content": "salom"})
+    view = client.get(f"/api/v1/admin/teams/{tid}", headers=admin["h"]).json()["data"]
+    assert len(view["members"]) == 2 and len(view["clues"]) == 4 and view["mission"]["answer_code"] == "Kalon"
+    assert any(m["content"] == "salom" for m in view["messages"])
+    assert len(client.get("/api/v1/admin/teams", headers=admin["h"], params={"status": "open"}).json()["data"]) == 1
+
+    detail = client.get(f"/api/v1/admin/users/{a['id']}", headers=admin["h"]).json()["data"]
+    assert detail["teams"][0]["team_id"] == tid and detail["teams"][0]["mission_title"] == "Test Mission"
+
+    # blocking removes the player from the team and locks them out
+    r = client.post(f"/api/v1/admin/users/{b['id']}/block", headers=admin["h"])
+    assert r.json()["data"]["is_active"] is False
+    assert client.get("/api/v1/users/me", headers=b["h"]).status_code == 401
+    members = client.get(f"/api/v1/admin/teams/{tid}", headers=admin["h"]).json()["data"]["members"]
+    assert {m["name"]: m["status"] for m in members}["Bekzod"] == "left"
+    assert client.get("/api/v1/admin/users", headers=admin["h"], params={"status": "blocked"}).json()["data"]["total"] == 1
+    assert client.post(f"/api/v1/admin/users/{admin['id']}/block", headers=admin["h"]).json()["error_code"] == "CANNOT_BLOCK_ADMIN"
+    client.post(f"/api/v1/admin/users/{b['id']}/unblock", headers=admin["h"])
+    assert client.get("/api/v1/users/me", headers=b["h"]).status_code == 200
+
+    # admin cancels the team
+    assert client.post(f"/api/v1/admin/teams/{tid}/cancel", headers=admin["h"]).status_code == 200
+    assert team(client, a, tid)["status"] == "CANCELLED"
+    assert state(client, a)["state"] == "idle"
+    stats = client.get("/api/v1/admin/analytics", headers=admin["h"]).json()["data"]
+    assert stats["users"] == 4 and stats["active_24h"] == 4 and stats["blocked"] == 0

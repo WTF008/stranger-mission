@@ -18,6 +18,7 @@ const uz = {
   'error.title': 'Nimadir xato ketdi',
   'error.expired': 'Sessiya eskirgan. Ilovani yopib, bot orqali qayta oching.',
   'error.network': 'Serverga ulanib boʻlmadi. Internetni tekshirib, qayta urinib koʻring.',
+  'error.blocked': 'Hisobingiz bloklangan. Savollar boʻlsa, bot orqali murojaat qiling.',
   'error.generic': 'Kutilmagan xato yuz berdi.',
 
   'onb.step': '{n}/3-qadam',
@@ -199,6 +200,7 @@ const uz = {
   'sys.mission_failed': 'Urinishlar tugadi. Missiya muvaffaqiyatsiz.',
   'sys.mission_expired': 'Missiya vaqti tugadi.',
   'sys.member_left': '{name} jamoani tark etdi. Uning clueʼlari jamoaga ochildi.',
+  'sys.team_cancelled': 'Admin jamoani bekor qildi.',
   'sys.leader_revote': 'Team Leader chiqib ketdi — yangi Leader uchun ovoz bering.',
 
   'badge.FIRST_MISSION': 'Birinchi missiya',

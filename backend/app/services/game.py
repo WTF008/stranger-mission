@@ -595,6 +595,57 @@ async def leave_team(session: AsyncSession, user: User, team: Team) -> None:
     await hub.broadcast(team.id, {"type": "member_left"})
 
 
+async def admin_cancel(session: AsyncSession, team: Team) -> None:
+    if team.status not in TEAM_OPEN_STATUSES:
+        raise AppError(409, "WRONG_STATE", "Team is already finished")
+    team.status = TEAM_CANCELLED
+    team.completed_at = now()
+    _finalize_members(team)
+    session.add(_sys(team.id, "team_cancelled"))
+    await session.commit()
+    await hub.broadcast(team.id, {"type": "progress_updated"})
+
+
+async def admin_team_view(session: AsyncSession, team: Team) -> dict:
+    """Everything about a team for moderation: members, every clue with its owner, answers, chat."""
+    member_clues = list((await session.execute(
+        select(TeamMemberClue).where(TeamMemberClue.team_id == team.id)
+    )).scalars())
+    by_member = {m.id: m for m in team.members}
+    subs = list((await session.execute(
+        select(Submission).where(Submission.team_id == team.id).order_by(Submission.created_at.desc())
+    )).scalars())
+    return {
+        "id": str(team.id),
+        "status": team.status,
+        "mission": {"id": str(team.mission.id), "title": team.mission.title,
+                    "answer_code": team.mission.answer_code, "verification_type": team.mission.verification_type},
+        "leader_id": str(team.leader_id) if team.leader_id else None,
+        "vote_open": team.status in TEAM_OPEN_STATUSES and team.leader_id is None and team.vote_deadline is not None,
+        "created_at": aware(team.created_at).isoformat(),
+        "started_at": aware(team.started_at).isoformat() if team.started_at else None,
+        "deadline_at": aware(team.deadline_at).isoformat() if team.deadline_at else None,
+        "completed_at": aware(team.completed_at).isoformat() if team.completed_at else None,
+        "members": [
+            {"user_id": str(m.user_id), "name": m.user.full_name or m.user.first_name, "username": m.user.username,
+             "photo_url": m.user.photo_url, "role": m.role, "status": m.status, "is_ready": m.is_ready,
+             "is_leader": team.leader_id == m.user_id}
+            for m in team.members
+        ],
+        "clues": [
+            {"id": str(mc.id), "role": mc.clue.role, "content": mc.clue.content, "is_revealed": mc.is_revealed,
+             "owner_name": by_member[mc.team_member_id].user.first_name if mc.team_member_id in by_member else ""}
+            for mc in sorted(member_clues, key=lambda x: x.clue.position)
+        ],
+        "submissions": [
+            {"id": str(x.id), "answer": x.answer, "status": x.status, "review_comment": x.review_comment,
+             "created_at": aware(x.created_at).isoformat()}
+            for x in subs
+        ],
+        "messages": await list_messages(session, team, limit=300),
+    }
+
+
 # ---------------------------------------------------------------- serialization
 
 def serialize_message(msg: TeamMessage, users: dict[uuid.UUID, User]) -> dict:

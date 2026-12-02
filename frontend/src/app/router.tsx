@@ -14,6 +14,8 @@ import { Splash } from '../pages/Splash'
 
 // The admin area is loaded only for admins.
 const AdminHome = lazy(() => import('../pages/admin/AdminHome').then((m) => ({ default: m.AdminHome })))
+const AdminUser = lazy(() => import('../pages/admin/AdminUser').then((m) => ({ default: m.AdminUser })))
+const AdminTeam = lazy(() => import('../pages/admin/AdminTeam').then((m) => ({ default: m.AdminTeam })))
 const AdminMissionEdit = lazy(() => import('../pages/admin/AdminMission').then((m) => ({ default: m.AdminMissionEdit })))
 
 function RequireOnboarding({ children }: { children: ReactNode }) {
@@ -52,6 +54,8 @@ export function AppRoutes() {
       <Route path="/queue" element={<RequireOnboarding><Queue /></RequireOnboarding>} />
       <Route path="/team/:id" element={<RequireOnboarding><TeamRoom /></RequireOnboarding>} />
       <Route path="/admin/missions/:id" element={<RequireAdmin><AdminMissionEdit /></RequireAdmin>} />
+      <Route path="/admin/users/:id" element={<RequireAdmin><AdminUser /></RequireAdmin>} />
+      <Route path="/admin/teams/:id" element={<RequireAdmin><AdminTeam /></RequireAdmin>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

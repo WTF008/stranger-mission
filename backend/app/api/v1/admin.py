@@ -1,15 +1,17 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import current_user
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.errors import AppError, ok
-from app.models import Mission, MissionClue, MissionParticipant, Submission, Team, User, UserProfile
+from app.models import (
+    Achievement, Mission, MissionClue, MissionParticipant, Submission, Team, TeamMember, User, UserProfile,
+)
 from app.models.game import (
     MISSION_CLOSED, MISSION_DRAFT, MISSION_PUBLISHED, QUEUE_WAITING, SUB_PENDING, TEAM_COMPLETED,
     TEAM_OPEN_STATUSES,
@@ -160,17 +162,22 @@ async def match_now(mission_id: uuid.UUID, _: User = Depends(admin_user), sessio
 
 
 @router.get("/teams")
-async def teams(mission_id: uuid.UUID | None = Query(default=None), _: User = Depends(admin_user),
-                session: AsyncSession = Depends(get_session)):
+async def teams(mission_id: uuid.UUID | None = Query(default=None), status: str = Query(default="all"),
+                _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
     q = select(Team).order_by(Team.created_at.desc()).limit(100)
     if mission_id:
         q = q.where(Team.mission_id == mission_id)
+    if status == "open":
+        q = q.where(Team.status.in_(TEAM_OPEN_STATUSES))
+    elif status == "finished":
+        q = q.where(Team.status.not_in(TEAM_OPEN_STATUSES))
     out = []
     for t in (await session.execute(q)).scalars():
         out.append({
             "id": str(t.id), "status": t.status, "mission_title": t.mission.title,
             "created_at": game.aware(t.created_at).isoformat(),
             "leader_id": str(t.leader_id) if t.leader_id else None,
+            "mission_id": str(t.mission_id),
             "members": [{"user_id": str(m.user_id), "name": m.user.first_name, "role": m.role, "status": m.status}
                         for m in t.members],
         })
@@ -209,12 +216,136 @@ async def reject(submission_id: uuid.UUID, body: ReviewIn, admin: User = Depends
     return ok(None, "Submission rejected")
 
 
+@router.get("/teams/{team_id}")
+async def team_detail(team_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    team = await game.load_team(session, team_id)
+    if team is None:
+        raise AppError(404, "TEAM_NOT_FOUND", "Team not found")
+    await game.refresh_team(session, team)
+    return ok(await game.admin_team_view(session, await game.load_team(session, team_id)))
+
+
+@router.post("/teams/{team_id}/cancel")
+async def cancel_team(team_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    team = await game.load_team(session, team_id)
+    if team is None:
+        raise AppError(404, "TEAM_NOT_FOUND", "Team not found")
+    await game.admin_cancel(session, team)
+    return ok(None, "Team cancelled")
+
+
+# ---------------------------------------------------------------- users
+
+def user_row(u: User) -> dict:
+    p = u.profile
+    return {
+        "id": str(u.id), "telegram_id": u.telegram_id, "first_name": u.first_name, "full_name": u.full_name,
+        "username": u.username, "photo_url": u.photo_url, "language_code": u.language_code,
+        "is_active": u.is_active, "is_admin": u.telegram_id in settings.admin_ids,
+        "city": p.city if p else None, "language": p.language if p else None,
+        "interests": list(p.interests or []) if p else [], "bio": p.bio if p else None,
+        "xp": p.xp if p else 0, "level": p.level if p else 1,
+        "age_confirmed": bool(p and p.age_confirmed_at), "onboarding_completed": bool(p and p.onboarding_completed),
+        "created_at": game.aware(u.created_at).isoformat(),
+        "last_login_at": game.aware(u.last_login_at).isoformat() if u.last_login_at else None,
+    }
+
+
+@router.get("/users")
+async def users(q: str = Query(default="", max_length=100), status: str = Query(default="all"),
+                limit: int = Query(default=50, ge=1, le=200), offset: int = Query(default=0, ge=0),
+                _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    stmt = select(User)
+    if q.strip():
+        like = f"%{q.strip().lower()}%"
+        stmt = stmt.where(or_(
+            func.lower(User.first_name).like(like), func.lower(User.full_name).like(like),
+            func.lower(func.coalesce(User.username, "")).like(like), cast(User.telegram_id, String).like(like),
+        ))
+    if status == "active":
+        stmt = stmt.where(User.is_active.is_(True))
+    elif status == "blocked":
+        stmt = stmt.where(User.is_active.is_(False))
+    total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (await session.execute(stmt.order_by(User.created_at.desc()).limit(limit).offset(offset))).scalars().all()
+    return ok({"total": total, "items": [user_row(u) for u in rows]})
+
+
+@router.get("/users/{user_id}")
+async def user_detail(user_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    u = await session.get(User, user_id)
+    if u is None:
+        raise AppError(404, "USER_NOT_FOUND", "User not found")
+    history = (await session.execute(
+        select(TeamMember, Team, Mission).join(Team, Team.id == TeamMember.team_id)
+        .join(Mission, Mission.id == Team.mission_id).where(TeamMember.user_id == u.id)
+        .order_by(Team.created_at.desc()).limit(50)
+    )).all()
+    badges = [a.code for a in (await session.execute(
+        select(Achievement).where(Achievement.user_id == u.id).order_by(Achievement.awarded_at))).scalars()]
+    waiting = (await session.execute(
+        select(MissionParticipant, Mission).join(Mission, Mission.id == MissionParticipant.mission_id).where(
+            MissionParticipant.user_id == u.id, MissionParticipant.status == QUEUE_WAITING)
+    )).first()
+    return ok({
+        **user_row(u),
+        "badges": badges,
+        "waiting_for": waiting[1].title if waiting else None,
+        "teams": [{"team_id": str(t.id), "mission_title": m.title, "status": t.status, "role": tm.role,
+                   "member_status": tm.status, "is_leader": t.leader_id == u.id,
+                   "created_at": game.aware(t.created_at).isoformat()} for tm, t, m in history],
+    })
+
+
+@router.post("/users/{user_id}/block")
+async def block_user(user_id: uuid.UUID, admin: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    u = await session.get(User, user_id)
+    if u is None:
+        raise AppError(404, "USER_NOT_FOUND", "User not found")
+    if u.id == admin.id or u.telegram_id in settings.admin_ids:
+        raise AppError(400, "CANNOT_BLOCK_ADMIN", "Admins cannot be blocked here")
+    u.is_active = False
+    await session.commit()
+    # a blocked user leaves the queue and their active team
+    await game.leave_queue(session, u)
+    m = await game.active_membership(session, u.id)
+    if m is not None:
+        await game.leave_team(session, u, await game.load_team(session, m.team_id))
+    return ok(user_row(u), "User blocked")
+
+
+@router.post("/users/{user_id}/unblock")
+async def unblock_user(user_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    u = await session.get(User, user_id)
+    if u is None:
+        raise AppError(404, "USER_NOT_FOUND", "User not found")
+    u.is_active = True
+    await session.commit()
+    return ok(user_row(u), "User unblocked")
+
+
+@router.get("/queue")
+async def all_queue(_: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    rows = (await session.execute(
+        select(MissionParticipant, User, Mission).join(User, User.id == MissionParticipant.user_id)
+        .join(Mission, Mission.id == MissionParticipant.mission_id)
+        .where(MissionParticipant.status == QUEUE_WAITING).order_by(MissionParticipant.joined_at)
+    )).all()
+    return ok([{"user_id": str(u.id), "name": u.full_name or u.first_name, "username": u.username,
+                "mission_id": str(m.id), "mission_title": m.title, "preferred_team_size": e.preferred_team_size,
+                "joined_at": game.aware(e.joined_at).isoformat()} for e, u, m in rows])
+
+
 @router.get("/analytics")
 async def analytics(_: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
     async def count(model, *where):
         return (await session.execute(select(func.count()).select_from(model).where(*where))).scalar_one()
+    day_ago = datetime.now(timezone.utc) - timedelta(days=1)
     return ok({
         "users": await count(User),
+        "active_24h": await count(User, User.last_login_at >= day_ago),
+        "new_24h": await count(User, User.created_at >= day_ago),
+        "blocked": await count(User, User.is_active.is_(False)),
         "onboarded": await count(UserProfile, UserProfile.onboarding_completed.is_(True)),
         "published_missions": await count(Mission, Mission.status == MISSION_PUBLISHED),
         "waiting": await count(MissionParticipant, MissionParticipant.status == QUEUE_WAITING),

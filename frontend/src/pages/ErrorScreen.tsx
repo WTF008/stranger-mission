@@ -5,7 +5,7 @@ import { useT } from '../i18n'
 export function ErrorScreen({ code, onRetry }: { code: string; onRetry: () => void }) {
   const t = useT()
   const text =
-    code === 'INIT_DATA_EXPIRED' ? t('error.expired') : code === 'NETWORK' ? t('error.network') : t('error.generic')
+    code === 'INIT_DATA_EXPIRED' ? t('error.expired') : code === 'NETWORK' ? t('error.network') : code === 'USER_BLOCKED' ? t('error.blocked') : t('error.generic')
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-8 text-center">
       <LogoMark size={64} />

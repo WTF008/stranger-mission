@@ -175,6 +175,7 @@ export interface AdminTeam {
   mission_title: string
   created_at: string
   leader_id: string | null
+  mission_id: string
   members: { user_id: string; name: string; role: string; status: string }[]
 }
 
@@ -196,4 +197,53 @@ export interface AdminQueueEntry {
   username: string | null
   preferred_team_size: number | null
   joined_at: string
+}
+
+export interface AdminUser {
+  id: string
+  telegram_id: number
+  first_name: string
+  full_name: string
+  username: string | null
+  photo_url: string | null
+  language_code: string | null
+  is_active: boolean
+  is_admin: boolean
+  city: string | null
+  language: string | null
+  interests: string[]
+  bio: string | null
+  xp: number
+  level: number
+  age_confirmed: boolean
+  onboarding_completed: boolean
+  created_at: string
+  last_login_at: string | null
+}
+
+export interface AdminUserDetail extends AdminUser {
+  badges: string[]
+  waiting_for: string | null
+  teams: { team_id: string; mission_title: string; status: TeamStatus; role: string; member_status: string; is_leader: boolean; created_at: string }[]
+}
+
+export interface AdminTeamView {
+  id: string
+  status: TeamStatus
+  mission: { id: string; title: string; answer_code: string | null; verification_type: string }
+  leader_id: string | null
+  vote_open: boolean
+  created_at: string
+  started_at: string | null
+  deadline_at: string | null
+  completed_at: string | null
+  members: { user_id: string; name: string; username: string | null; photo_url: string | null; role: string; status: string; is_ready: boolean; is_leader: boolean }[]
+  clues: { id: string; role: string; content: string; is_revealed: boolean; owner_name: string }[]
+  submissions: { id: string; answer: string; status: string; review_comment: string | null; created_at: string }[]
+  messages: ChatMessage[]
+}
+
+export interface AdminQueueAll extends AdminQueueEntry {
+  mission_id: string
+  mission_title: string
 }
