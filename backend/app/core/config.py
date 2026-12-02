@@ -86,4 +86,6 @@ def get_settings() -> Settings:
     s = Settings()
     if s.is_prod and (s.jwt_secret == "dev-secret-change-me" or len(s.jwt_secret) < 32):
         raise RuntimeError("JWT_SECRET must be set to a random string of at least 32 characters in prod")
+    if s.is_prod and s.database_url.startswith("sqlite"):
+        raise RuntimeError("DATABASE_URL must point to PostgreSQL (e.g. Neon) in prod")
     return s
