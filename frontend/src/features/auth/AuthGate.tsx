@@ -26,7 +26,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
       return
     }
     try {
-      const d = initData ? await api.loginTelegram(initData) : await api.loginDev()
+      // dev only: ?dev=N picks a test user and survives reloads within the tab
+      const param = new URLSearchParams(window.location.search).get('dev')
+      if (param) sessionStorage.setItem('devN', param)
+      const devN = Number(param ?? sessionStorage.getItem('devN') ?? '1') || 1
+      const d = initData ? await api.loginTelegram(initData) : await api.loginDev(devN)
       setAuth(d.access_token, d.refresh_token, d.user)
       setState({ kind: 'ready' })
     } catch (e) {

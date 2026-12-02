@@ -7,6 +7,7 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{TEST_DB}"
 os.environ["BOT_TOKEN"] = "123456:TEST-TOKEN"
 os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough-for-hs256"
 os.environ["ENV"] = "dev"
+os.environ["ADMIN_TELEGRAM_IDS"] = "900"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

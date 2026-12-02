@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.telegram import TelegramUser
 from app.models import User, UserProfile
 from app.services.levels import level_info
@@ -50,5 +51,6 @@ def serialize_user(user: User) -> dict:
         "age_confirmed": p.age_confirmed_at is not None,
         "onboarding_completed": p.onboarding_completed,
         "xp": p.xp,
+        "is_admin": user.telegram_id in get_settings().admin_ids,
         **level_info(p.xp),
     }

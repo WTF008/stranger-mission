@@ -1,0 +1,224 @@
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.deps import current_user
+from app.core.config import get_settings
+from app.core.database import get_session
+from app.core.errors import AppError, ok
+from app.models import Mission, MissionClue, MissionParticipant, Submission, Team, User, UserProfile
+from app.models.game import (
+    MISSION_CLOSED, MISSION_DRAFT, MISSION_PUBLISHED, QUEUE_WAITING, SUB_PENDING, TEAM_COMPLETED,
+    TEAM_OPEN_STATUSES,
+)
+from app.schemas.game import MissionIn, ReviewIn
+from app.services import game
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+settings = get_settings()
+
+
+async def admin_user(user: User = Depends(current_user)) -> User:
+    if user.telegram_id not in settings.admin_ids:
+        raise AppError(403, "ADMIN_ONLY", "Admin access required")
+    return user
+
+
+def mission_admin(m: Mission, queue: int = 0, open_teams: int = 0) -> dict:
+    return {
+        **game.mission_public(m),
+        "answer_code": m.answer_code,
+        "published_at": m.published_at.isoformat() if m.published_at else None,
+        "clues": [{"id": str(c.id), "role": c.role, "content": c.content, "clue_type": c.clue_type} for c in m.clues],
+        "queue_count": queue,
+        "open_teams": open_teams,
+    }
+
+
+async def _counts(session: AsyncSession, mission_id: uuid.UUID) -> tuple[int, int]:
+    q = (await session.execute(select(func.count()).select_from(MissionParticipant).where(
+        MissionParticipant.mission_id == mission_id, MissionParticipant.status == QUEUE_WAITING))).scalar_one()
+    t = (await session.execute(select(func.count()).select_from(Team).where(
+        Team.mission_id == mission_id, Team.status.in_(TEAM_OPEN_STATUSES)))).scalar_one()
+    return q, t
+
+
+async def _mission(session: AsyncSession, mission_id: uuid.UUID) -> Mission:
+    m = (await session.execute(
+        select(Mission).where(Mission.id == mission_id).execution_options(populate_existing=True)
+    )).scalar_one_or_none()
+    if m is None:
+        raise AppError(404, "MISSION_NOT_FOUND", "Mission not found")
+    return m
+
+
+def _apply(m: Mission, body: MissionIn) -> None:
+    for field in ("title", "description", "category", "difficulty", "city", "location_name", "latitude",
+                  "longitude", "min_team_size", "optimal_team_size", "max_team_size", "duration_minutes",
+                  "xp_reward", "verification_type", "max_attempts", "safety_rules"):
+        setattr(m, field, getattr(body, field))
+    m.answer_code = (body.answer_code or "").strip() or None
+
+
+@router.get("/missions")
+async def list_missions(_: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    missions = (await session.execute(select(Mission).order_by(Mission.created_at.desc()))).scalars().all()
+    out = []
+    for m in missions:
+        out.append(mission_admin(m, *(await _counts(session, m.id))))
+    return ok(out)
+
+
+@router.post("/missions")
+async def create_mission(body: MissionIn, admin: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    m = Mission(status=MISSION_DRAFT, created_by=admin.id)
+    _apply(m, body)
+    m.clues = [MissionClue(role=c.role.strip(), content=c.content.strip(), clue_type=c.clue_type, position=i)
+               for i, c in enumerate(body.clues)]
+    session.add(m)
+    await session.commit()
+    return ok(mission_admin(await _mission(session, m.id)), "Mission created")
+
+
+@router.get("/missions/{mission_id}")
+async def get_mission(mission_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    m = await _mission(session, mission_id)
+    return ok(mission_admin(m, *(await _counts(session, m.id))))
+
+
+@router.patch("/missions/{mission_id}")
+async def update_mission(mission_id: uuid.UUID, body: MissionIn, _: User = Depends(admin_user),
+                         session: AsyncSession = Depends(get_session)):
+    m = await _mission(session, mission_id)
+    _, open_teams = await _counts(session, m.id)
+    current = {c.id: c for c in m.clues}
+    incoming_ids = {c.id for c in body.clues if c.id}
+    if open_teams and (incoming_ids != set(current) or any(c.id is None for c in body.clues)):
+        raise AppError(409, "MISSION_HAS_ACTIVE_TEAMS",
+                       "Clues cannot be added or removed while teams are playing; texts can still be edited")
+    _apply(m, body)
+    keep = []
+    for i, c in enumerate(body.clues):
+        if c.id and c.id in current:
+            obj = current[c.id]
+            obj.role, obj.content, obj.clue_type, obj.position = c.role.strip(), c.content.strip(), c.clue_type, i
+        else:
+            obj = MissionClue(role=c.role.strip(), content=c.content.strip(), clue_type=c.clue_type, position=i)
+        keep.append(obj)
+    m.clues = keep
+    await session.commit()
+    m = await _mission(session, mission_id)
+    return ok(mission_admin(m, *(await _counts(session, m.id))), "Mission updated")
+
+
+@router.post("/missions/{mission_id}/publish")
+async def publish(mission_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    m = await _mission(session, mission_id)
+    if not m.clues:
+        raise AppError(400, "NO_CLUES", "Add at least one clue before publishing")
+    m.status = MISSION_PUBLISHED
+    m.published_at = m.published_at or datetime.now(timezone.utc)
+    await session.commit()
+    return ok(mission_admin(m, *(await _counts(session, m.id))), "Mission published")
+
+
+@router.post("/missions/{mission_id}/close")
+async def close(mission_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    m = await _mission(session, mission_id)
+    m.status = MISSION_CLOSED
+    # people still waiting for a closed mission leave the queue
+    for e in (await session.execute(select(MissionParticipant).where(
+            MissionParticipant.mission_id == m.id, MissionParticipant.status == QUEUE_WAITING))).scalars():
+        e.status = "left"
+    await session.commit()
+    return ok(mission_admin(m, *(await _counts(session, m.id))), "Mission closed")
+
+
+@router.get("/missions/{mission_id}/queue")
+async def queue(mission_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    rows = (await session.execute(
+        select(MissionParticipant, User).join(User, User.id == MissionParticipant.user_id).where(
+            MissionParticipant.mission_id == mission_id, MissionParticipant.status == QUEUE_WAITING
+        ).order_by(MissionParticipant.joined_at)
+    )).all()
+    return ok([{"user_id": str(u.id), "name": u.full_name or u.first_name, "username": u.username,
+                "preferred_team_size": e.preferred_team_size, "joined_at": game.aware(e.joined_at).isoformat()}
+               for e, u in rows])
+
+
+@router.post("/missions/{mission_id}/match-now")
+async def match_now(mission_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    m = await _mission(session, mission_id)
+    q, _t = await _counts(session, m.id)
+    if q < m.min_team_size:
+        raise AppError(409, "NOT_ENOUGH_PLAYERS", f"At least {m.min_team_size} players must be waiting")
+    teams = await game.try_match(session, m.id, force=True)
+    return ok({"teams_formed": len(teams)}, f"{len(teams)} team(s) formed")
+
+
+@router.get("/teams")
+async def teams(mission_id: uuid.UUID | None = Query(default=None), _: User = Depends(admin_user),
+                session: AsyncSession = Depends(get_session)):
+    q = select(Team).order_by(Team.created_at.desc()).limit(100)
+    if mission_id:
+        q = q.where(Team.mission_id == mission_id)
+    out = []
+    for t in (await session.execute(q)).scalars():
+        out.append({
+            "id": str(t.id), "status": t.status, "mission_title": t.mission.title,
+            "created_at": game.aware(t.created_at).isoformat(),
+            "leader_id": str(t.leader_id) if t.leader_id else None,
+            "members": [{"user_id": str(m.user_id), "name": m.user.first_name, "role": m.role, "status": m.status}
+                        for m in t.members],
+        })
+    return ok(out)
+
+
+@router.get("/submissions")
+async def submissions(status: str = Query(default=SUB_PENDING), _: User = Depends(admin_user),
+                      session: AsyncSession = Depends(get_session)):
+    subs = (await session.execute(
+        select(Submission).where(Submission.status == status).order_by(Submission.created_at.desc()).limit(100)
+    )).scalars().all()
+    out = []
+    for s in subs:
+        team = await game.load_team(session, s.team_id)
+        out.append({
+            "id": str(s.id), "answer": s.answer, "status": s.status, "review_comment": s.review_comment,
+            "created_at": game.aware(s.created_at).isoformat(), "team_id": str(team.id),
+            "mission_title": team.mission.title, "team_status": team.status,
+            "members": [m.user.first_name for m in team.members],
+        })
+    return ok(out)
+
+
+@router.post("/submissions/{submission_id}/approve")
+async def approve(submission_id: uuid.UUID, body: ReviewIn, admin: User = Depends(admin_user),
+                  session: AsyncSession = Depends(get_session)):
+    await game.review(session, admin, submission_id, True, body.comment)
+    return ok(None, "Submission approved")
+
+
+@router.post("/submissions/{submission_id}/reject")
+async def reject(submission_id: uuid.UUID, body: ReviewIn, admin: User = Depends(admin_user),
+                 session: AsyncSession = Depends(get_session)):
+    await game.review(session, admin, submission_id, False, body.comment)
+    return ok(None, "Submission rejected")
+
+
+@router.get("/analytics")
+async def analytics(_: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    async def count(model, *where):
+        return (await session.execute(select(func.count()).select_from(model).where(*where))).scalar_one()
+    return ok({
+        "users": await count(User),
+        "onboarded": await count(UserProfile, UserProfile.onboarding_completed.is_(True)),
+        "published_missions": await count(Mission, Mission.status == MISSION_PUBLISHED),
+        "waiting": await count(MissionParticipant, MissionParticipant.status == QUEUE_WAITING),
+        "open_teams": await count(Team, Team.status.in_(TEAM_OPEN_STATUSES)),
+        "completed_teams": await count(Team, Team.status == TEAM_COMPLETED),
+        "pending_submissions": await count(Submission, Submission.status == SUB_PENDING),
+    })

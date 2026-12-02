@@ -1,0 +1,31 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Chip } from '../components/ui/Chip'
+import { MissionCard } from '../components/common/MissionCard'
+import { api } from '../services/api'
+import { useT, type TKey } from '../i18n'
+
+const CATS = ['all', 'adventure', 'mystery', 'creative', 'social', 'knowledge', 'business']
+
+export function Missions() {
+  const t = useT()
+  const [cat, setCat] = useState('all')
+  const q = useQuery({ queryKey: ['missions', cat], queryFn: () => api.missions(cat === 'all' ? undefined : cat) })
+  return (
+    <main className="min-h-dvh px-5 pt-6 pb-28">
+      <h1 className="rise font-display text-2xl">{t('nav.missions')}</h1>
+      <div className="rise rise-2 -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        {CATS.map((c) => (
+          <Chip key={c} selected={cat === c} onClick={() => setCat(c)}>
+            {t(`cat.${c}` as TKey)}
+          </Chip>
+        ))}
+      </div>
+      <div className="mt-5 space-y-3">
+        {q.isLoading && [0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded-3xl bg-surface" />)}
+        {q.data?.map((m) => <MissionCard key={m.id} m={m} />)}
+        {q.data && q.data.length === 0 && <p className="py-10 text-center text-sm text-muted">{t('mission.empty')}</p>}
+      </div>
+    </main>
+  )
+}

@@ -59,3 +59,9 @@ async def cmd_app(message: Message) -> None:
 async def cmd_help(message: Message) -> None:
     lang = await user_language(message)
     await message.answer(t(lang, "help"), reply_markup=app_keyboard(lang))
+
+
+@router.message(Command("myid"))
+async def cmd_myid(message: Message) -> None:
+    lang = await user_language(message)
+    await message.answer(t(lang, "myid", id=message.from_user.id if message.from_user else "?"))

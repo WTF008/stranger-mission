@@ -1,7 +1,21 @@
-# STRANGER MISSION — Telegram Mini App (Sprint 1)
+# STRANGER MISSION — Telegram Mini App
 
 Bir-birini tanimaydigan yoshlarni shahar bo‘ylab jamoaviy missiyalarda birlashtiradigan Telegram Mini App.
-Bu repozitoriya texnik topshiriqning (v1.1) **1-sprintini** o‘z ichiga oladi.
+Texnik topshiriq (v1.1) asosida: 1-sprint (kirish, onboarding) va o‘yin sikli (missiyalar, jamoa, clue, chat, javob, XP).
+
+## O‘yin sikli
+
+1. Admin missiya yaratadi (rollar va maxfiy clue’lar bilan) va e’lon qiladi. Demo: **Hidden Bukhara** (javob kodi `KALON`).
+2. O‘yinchi missiyani tanlaydi, xohlagan jamoa hajmini ko‘rsatib navbatga qo‘shiladi.
+3. **Matching** (TZ 5-bo‘lim): avval birga o‘ynamaganlik 30%, qiziqishlar mosligi 20%, xilma-xillik 30%, kutish vaqti 20%.
+   Navbatda maqsadli hajm to‘lsa jamoa darhol tuziladi; `MATCH_WAIT_SECONDS` o‘tgach kamida `min` kishi bilan ham tuziladi; admin «Hozir jamoa tuzish» tugmasi bilan majburan tuza oladi.
+   Atomiklik: missiya qatori `SELECT … FOR UPDATE` bilan qulflanadi, bir foydalanuvchining bitta navbat va bitta faol jamoasi partial unique index bilan kafolatlanadi.
+4. **Team Leader ovozi** (TZ 5.1): har kim bir marta ovoz beradi; teng ovoz yoki vaqt tugasa — navbatga birinchi kelgan. Leader chiqib ketsa, qayta ovoz.
+5. **Tayyorlik**: hamma «Tayyorman» desa missiya o‘zi boshlanadi, Leader istalgan payt boshlay oladi.
+6. **Clue’lar** missiya boshlanganda ochiladi; har kim o‘z clue’ini jamoaga ko‘rsatishi mumkin. Chiqib ketgan a’zoning clue’lari jamoaga ochiladi.
+7. **Chat**: WebSocket (`/ws/v1/teams/{id}`), REST zaxira bilan.
+8. **Javob**: Leader topshiradi. `code` — avtomatik tekshiruv va urinishlar limiti; `manual` — admin tasdiqlaydi yoki izoh bilan rad etadi.
+9. **XP va badge**: First Mission, Stranger Friend, Perfect Team, Team Leader. Bot muhim voqealarda xabar yuboradi.
 
 ## Sprint 1 natijasi
 
@@ -31,6 +45,19 @@ Barcha javoblar TZ’dagi yagona formatda: `{"success": true, "data": ..., "mess
 | GET | `/api/v1/meta` | Bot username (Telegramdan tashqarida ochilganda) |
 | POST | `/bot/webhook` | Telegram webhook (secret header bilan) |
 | GET | `/api/health` | Render health check |
+| GET | `/api/v1/users/me/stats` | Missiyalar, jamoalar, badge’lar |
+| GET | `/api/v1/missions` | E’lon qilingan missiyalar |
+| GET | `/api/v1/missions/{id}` | Missiya tafsiloti |
+| GET | `/api/v1/missions/me/state` | O‘yinchi holati: idle / waiting / in_team |
+| POST | `/api/v1/missions/{id}/join` | Navbatga qo‘shilish |
+| DELETE | `/api/v1/missions/queue` | Navbatdan chiqish |
+| GET | `/api/v1/teams/me`, `/api/v1/teams/{id}` | Jamoa holati (a’zolar, ovoz, clue, urinishlar) |
+| POST | `/api/v1/teams/{id}/vote` · `/ready` · `/start` · `/leave` | Jamoa amallari |
+| GET/POST | `/api/v1/teams/{id}/messages` | Chat |
+| POST | `/api/v1/teams/{id}/clues/{clue_id}/reveal` | Clue’ni jamoaga ko‘rsatish |
+| POST | `/api/v1/teams/{id}/submissions` | Javob topshirish |
+| WS | `/ws/v1/teams/{id}?token=…` | Real-time eventlar |
+| * | `/api/v1/admin/...` | Missiya CRUD, e’lon/yopish, navbat, match-now, jamoalar, javoblar, statistika |
 
 ## Muhit o‘zgaruvchilari (Render)
 
@@ -43,6 +70,9 @@ Barcha javoblar TZ’dagi yagona formatda: `{"success": true, "data": ..., "mess
 | `WEBHOOK_SECRET` | Telegram webhook header tekshiruvi uchun tasodifiy satr |
 | `WEBAPP_URL` | Netlify’dagi Mini App manzili (https) |
 | `PYTHON_VERSION` | `3.12.8` |
+| `ADMIN_TELEGRAM_IDS` | Admin Telegram ID’lari, vergul bilan (botga `/myid` yuborib bilish mumkin) |
+| `MATCH_WAIT_SECONDS` | Kichikroq jamoa tuzilishigacha kutish (standart 180) |
+| `LEADER_VOTE_SECONDS` | Team Leader ovozi vaqti (standart 180) |
 
 Netlify: `VITE_API_URL` = Render servis manzili.
 
@@ -65,7 +95,7 @@ python -m bot.main
 cd frontend
 npm install
 echo "VITE_API_URL=http://localhost:8000" > .env.local
-echo "VITE_DEV_AUTH=true" >> .env.local   # brauzerda Telegramsiz kirish
+echo "VITE_DEV_AUTH=true" >> .env.local   # brauzerda Telegramsiz kirish; ?dev=2, ?dev=3 — boshqa test foydalanuvchilar
 npm run dev
 ```
 

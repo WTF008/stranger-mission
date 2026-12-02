@@ -27,8 +27,21 @@ class Settings(BaseSettings):
     jwt_access_minutes: int = 60
     jwt_refresh_days: int = 30
 
+    # Game
+    admin_telegram_ids: str = ""  # comma separated Telegram user IDs with admin access
+    match_wait_seconds: int = 180  # after this wait a smaller team (>= min size) is formed
+    leader_vote_seconds: int = 180
+
     # CORS: comma separated list; webapp_url is always allowed
     cors_origins: str = "http://localhost:5173"
+
+    @property
+    def admin_ids(self) -> set[int]:
+        out = set()
+        for part in self.admin_telegram_ids.replace(" ", "").split(","):
+            if part.isdigit():
+                out.add(int(part))
+        return out
 
     @property
     def is_prod(self) -> bool:

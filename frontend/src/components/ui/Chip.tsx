@@ -17,7 +17,7 @@ export function Chip({ selected, onClick, children, badge }: Props) {
         haptic('select')
         onClick?.()
       }}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition active:scale-95 ${
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition active:scale-95 ${
         selected
           ? 'border-teal bg-teal/15 text-teal'
           : 'border-line bg-surface text-text hover:border-muted/40'

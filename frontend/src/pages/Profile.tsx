@@ -1,19 +1,17 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { SectionTitle } from '../components/ui/Card'
 import { LanguagePicker } from '../components/common/LanguagePicker'
 import { CityPicker, InterestPicker } from '../features/profile/Pickers'
-import { haptic, useBackButton } from '../hooks/useTelegram'
+import { haptic } from '../hooks/useTelegram'
 import { api } from '../services/api'
 import { useAuth } from '../store/auth'
 import { useT, type Lang } from '../i18n'
 
 export function Profile() {
   const t = useT()
-  const navigate = useNavigate()
   const { user, setUser, setLang, lang } = useAuth()
   const u = user!
   const [city, setCity] = useState(u.city ?? 'bukhara')
@@ -21,8 +19,6 @@ export function Profile() {
   const [bio, setBio] = useState(u.bio ?? '')
   const [saved, setSaved] = useState(false)
 
-  const goBack = useCallback(() => navigate('/'), [navigate])
-  useBackButton(goBack)
 
   const langMutation = useMutation({
     mutationFn: (language: Lang) => api.updateMe({ language }),
@@ -46,7 +42,7 @@ export function Profile() {
   }
 
   return (
-    <main className="min-h-dvh px-5 pt-6 pb-safe">
+    <main className="min-h-dvh px-5 pt-6 pb-28">
       <div className="rise flex items-center gap-4">
         <Avatar name={u.full_name || u.first_name} src={u.photo_url} size={64} />
         <div className="min-w-0">
@@ -84,11 +80,6 @@ export function Profile() {
         <Button onClick={() => save.mutate()} loading={save.isPending} disabled={interests.length === 0}>
           {saved ? `✓ ${t('common.saved')}` : t('common.save')}
         </Button>
-        {!window.Telegram?.WebApp?.initData && (
-          <Button variant="ghost" onClick={goBack}>
-            {t('common.back')}
-          </Button>
-        )}
       </div>
       <p className="mt-3 text-center text-xs text-muted/60">{t('profile.editHint')}</p>
     </main>
