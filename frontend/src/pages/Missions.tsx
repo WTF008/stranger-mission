@@ -21,7 +21,7 @@ export function Missions() {
           </Chip>
         ))}
       </div>
-      <div className="mt-5 space-y-3">
+      <div className="mt-5 grid gap-3 md:grid-cols-2">
         {q.isLoading && [0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded-3xl bg-surface" />)}
         {q.data?.map((m) => <MissionCard key={m.id} m={m} />)}
         {q.data && q.data.length === 0 && <p className="py-10 text-center text-sm text-muted">{t('mission.empty')}</p>}

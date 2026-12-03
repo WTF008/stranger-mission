@@ -10,7 +10,7 @@ import { StatusPill } from '../components/common/StatusPill'
 import { confirmAction } from '../hooks/confirm'
 import { fmtDuration, useCountdown } from '../hooks/useCountdown'
 import { useTeamSocket } from '../hooks/useTeamSocket'
-import { haptic, useBackButton } from '../hooks/useTelegram'
+import { haptic, useBackButton, useMediaQuery } from '../hooks/useTelegram'
 import { api, errorCode } from '../services/api'
 import { useAuth } from '../store/auth'
 import { useT, type TKey } from '../i18n'
@@ -26,6 +26,8 @@ export function TeamRoom() {
   const qc = useQueryClient()
   const [tab, setTab] = useState<Tab>('team')
   const [unread, setUnread] = useState(0)
+  // Wide window (e.g. Telegram Desktop full screen): chat stays open next to the team panel.
+  const wide = useMediaQuery('(min-width: 1024px)')
 
   const teamQ = useQuery({ queryKey: ['team', id], queryFn: () => api.team(id!), refetchInterval: 15_000 })
   const msgQ = useQuery({ queryKey: ['messages', id], queryFn: () => api.messages(id!) })
@@ -39,7 +41,7 @@ export function TeamRoom() {
       qc.setQueryData<ChatMessage[]>(['messages', id], (old) =>
         old ? (old.some((m) => m.id === msg.id) ? old : [...old, msg]) : [msg],
       )
-      if (tab !== 'chat') setUnread((u) => u + 1)
+      if (!wide && tab !== 'chat') setUnread((u) => u + 1)
       return
     }
     if (e.type === 'hello' || e.type === 'pong') return
@@ -67,6 +69,36 @@ export function TeamRoom() {
   }
 
   const setTeam = (d: TeamDetail) => qc.setQueryData(['team', id], d)
+
+  if (wide) {
+    const left: Tab = tab === 'chat' ? 'team' : tab
+    return (
+      <main className="flex min-h-dvh flex-col">
+        <Header team={team} />
+        {!online && <p className="bg-gold/10 px-5 py-1.5 text-center text-xs text-gold">{t('team.offline')}</p>}
+        <div className="grid flex-1 grid-cols-[minmax(0,1fr)_420px] gap-2">
+          <div>
+            <div className="px-5 pt-3">
+              <Segmented<Tab>
+                value={left}
+                onChange={setTab}
+                options={[
+                  { value: 'team', label: t('team.tab.team') },
+                  { value: 'clues', label: t('team.tab.clues') },
+                ]}
+              />
+            </div>
+            {left === 'team' && <TeamTab team={team} setTeam={setTeam} />}
+            {left === 'clues' && <CluesTab team={team} setTeam={setTeam} />}
+          </div>
+          <aside className="sticky top-3 mr-5 mt-3 flex h-[calc(100dvh-8rem)] flex-col self-start overflow-hidden rounded-3xl border border-line bg-surface/40">
+            <p className="border-b border-line px-5 py-3 text-sm font-semibold text-muted">{t('team.tab.chat')}</p>
+            <ChatTab team={team} messages={msgQ.data ?? []} panel />
+          </aside>
+        </div>
+      </main>
+    )
+  }
 
   return (
     <main className="flex min-h-dvh flex-col">
@@ -386,7 +418,7 @@ function SystemLine({ msg }: { msg: ChatMessage }) {
   )
 }
 
-function ChatTab({ team, messages }: { team: TeamDetail; messages: ChatMessage[] }) {
+function ChatTab({ team, messages, panel = false }: { team: TeamDetail; messages: ChatMessage[]; panel?: boolean }) {
   const t = useT()
   const myId = useAuth((s) => s.user?.id)
   const qc = useQueryClient()
@@ -411,8 +443,8 @@ function ChatTab({ team, messages }: { team: TeamDetail; messages: ChatMessage[]
   const canWrite = team.is_member && OPEN.includes(team.status)
 
   return (
-    <section className="flex flex-1 flex-col">
-      <ul className="flex-1 space-y-3 px-5 pt-4 pb-4">
+    <section className={panel ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-1 flex-col'}>
+      <ul className={`flex-1 space-y-3 px-5 pt-4 pb-4 ${panel ? 'overflow-y-auto' : ''}`}>
         {messages.length === 0 && <li className="pt-10 text-center text-sm text-muted">{t('team.chatEmpty')}</li>}
         {messages.map((m) =>
           m.kind === 'system' ? (
@@ -433,7 +465,7 @@ function ChatTab({ team, messages }: { team: TeamDetail; messages: ChatMessage[]
       </ul>
       {canWrite && (
         <form
-          className="sticky bottom-0 flex gap-2 border-t border-line bg-ink/95 px-4 pt-3 backdrop-blur pb-safe"
+          className={`flex gap-2 border-t border-line bg-ink/95 px-4 pt-3 backdrop-blur ${panel ? 'pb-3' : 'sticky bottom-0 pb-safe'}`}
           onSubmit={(e) => {
             e.preventDefault()
             const c = text.trim()

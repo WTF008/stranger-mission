@@ -22,8 +22,8 @@ export function BottomNav() {
   ]
   if (isAdmin) items.push(['/admin', 'admin', 'nav.admin'])
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="mx-auto flex max-w-md">
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px))' }}>
+      <div className="mx-auto flex max-w-3xl">
         {items.map(([to, icon, label]) => (
           <NavLink
             key={to}

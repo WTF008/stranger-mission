@@ -99,8 +99,8 @@ export function Home() {
           <SectionTitle>{t('home.missions')}</SectionTitle>
           <Link to="/missions" className="text-sm text-teal">{t('home.seeAll')} →</Link>
         </div>
-        <div className="space-y-3">
-          {missions.data?.slice(0, 3).map((m) => <MissionCard key={m.id} m={m} />)}
+        <div className="grid gap-3 md:grid-cols-2">
+          {missions.data?.slice(0, 4).map((m) => <MissionCard key={m.id} m={m} />)}
           {missions.data && missions.data.length === 0 && <p className="text-sm text-muted">{t('mission.empty')}</p>}
         </div>
 

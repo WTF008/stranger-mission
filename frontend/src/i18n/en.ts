@@ -72,6 +72,9 @@ const en: Dict = {
   'profile.title': 'Profile',
   'profile.language': 'Language',
   'profile.age': '18+ confirmed',
+  'profile.screen': 'Screen',
+  'profile.window': 'Window',
+  'profile.fullscreen': 'Full screen',
   'profile.editHint': 'Changes are stored when you tap “Save”',
 
   'city.bukhara': 'Bukhara',

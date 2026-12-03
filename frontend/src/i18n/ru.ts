@@ -72,6 +72,9 @@ const ru: Dict = {
   'profile.title': 'Профиль',
   'profile.language': 'Язык',
   'profile.age': '18+ подтверждено',
+  'profile.screen': 'Экран',
+  'profile.window': 'Окно',
+  'profile.fullscreen': 'Полный экран',
   'profile.editHint': 'Изменения сохраняются кнопкой «Сохранить»',
 
   'city.bukhara': 'Бухара',

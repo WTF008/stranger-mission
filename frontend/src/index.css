@@ -32,7 +32,10 @@ html, body, #root {
   background-repeat: no-repeat, repeat;
 }
 
-.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+/* In Telegram full-screen mode its own buttons sit on top of the page: keep content below them. */
+#root { padding-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)); }
+
+.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px)); }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

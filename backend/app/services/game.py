@@ -67,6 +67,15 @@ async def load_team(session: AsyncSession, team_id: uuid.UUID) -> Team | None:
     return res.scalar_one_or_none()
 
 
+async def lock_team(session: AsyncSession, team_id: uuid.UUID) -> Team:
+    """Row-lock the team until commit and refresh it in place, so concurrent requests
+    (polling, WebSocket-triggered refetches, two votes) cannot apply the same transition twice."""
+    res = await session.execute(
+        select(Team).where(Team.id == team_id).with_for_update().execution_options(populate_existing=True)
+    )
+    return res.scalar_one()
+
+
 def active_members(team: Team) -> list[TeamMember]:
     return [m for m in team.members if m.status == MEMBER_ACTIVE]
 
@@ -301,6 +310,13 @@ async def refresh_team(session: AsyncSession, team: Team) -> None:
     """Lazy time-based transitions: vote deadline, mission deadline, empty team."""
     events: list[dict] = []
     t = now()
+    if team.status not in TEAM_OPEN_STATUSES:
+        return
+    vote_due = team.leader_id is None and team.vote_deadline is not None
+    time_due = team.status == TEAM_ACTIVE and team.deadline_at and t >= aware(team.deadline_at)
+    if not (vote_due or time_due or not active_members(team)):
+        return
+    team = await lock_team(session, team.id)  # re-check everything under the lock
     actives = active_members(team)
     if team.status in TEAM_OPEN_STATUSES and not actives:
         team.status = TEAM_CANCELLED
@@ -355,6 +371,7 @@ def _finalize_members(team: Team) -> None:
 
 
 async def vote(session: AsyncSession, user: User, team: Team, candidate_id: uuid.UUID) -> None:
+    team = await lock_team(session, team.id)
     require_active_member(team, user)
     if team.status not in TEAM_OPEN_STATUSES or team.leader_id is not None or team.vote_deadline is None:
         raise AppError(409, "VOTE_CLOSED", "Leader vote is not open")
@@ -381,6 +398,7 @@ async def vote(session: AsyncSession, user: User, team: Team, candidate_id: uuid
 
 
 async def set_ready(session: AsyncSession, user: User, team: Team) -> None:
+    team = await lock_team(session, team.id)
     m = require_active_member(team, user)
     if team.status != TEAM_READY:
         raise AppError(409, "WRONG_STATE", "Team is not waiting for readiness")
@@ -394,6 +412,7 @@ async def set_ready(session: AsyncSession, user: User, team: Team) -> None:
 
 
 async def start(session: AsyncSession, user: User, team: Team) -> None:
+    team = await lock_team(session, team.id)
     require_active_member(team, user)
     if team.status != TEAM_READY:
         raise AppError(409, "WRONG_STATE", "Mission cannot be started now")
@@ -415,6 +434,7 @@ async def _start(session: AsyncSession, team: Team) -> None:
 
 
 async def reveal_clue(session: AsyncSession, user: User, team: Team, member_clue_id: uuid.UUID) -> None:
+    team = await lock_team(session, team.id)
     m = require_active_member(team, user)
     if team.status not in (TEAM_ACTIVE, TEAM_SUBMITTED):
         raise AppError(409, "WRONG_STATE", "Clues can be shared only during the mission")
@@ -455,6 +475,7 @@ async def _attempts_used(session: AsyncSession, team: Team) -> int:
 
 
 async def submit(session: AsyncSession, user: User, team: Team, answer: str) -> dict:
+    team = await lock_team(session, team.id)
     require_active_member(team, user)
     if team.status != TEAM_ACTIVE:
         raise AppError(409, "WRONG_STATE", "Answers can be submitted only during the mission")
@@ -502,7 +523,10 @@ async def review(session: AsyncSession, admin: User, submission_id: uuid.UUID, a
         raise AppError(404, "SUBMISSION_NOT_FOUND", "Submission not found")
     if sub.status != SUB_PENDING:
         raise AppError(409, "ALREADY_REVIEWED", "Submission is already reviewed")
-    team = await load_team(session, sub.team_id)
+    team = await lock_team(session, sub.team_id)
+    await session.refresh(sub)
+    if sub.status != SUB_PENDING:
+        raise AppError(409, "ALREADY_REVIEWED", "Submission is already reviewed")
     sub.reviewer_id = admin.id
     sub.reviewed_at = now()
     sub.review_comment = (comment or "").strip() or None
@@ -572,6 +596,7 @@ async def _led_completed(session: AsyncSession, user_id: uuid.UUID) -> int:
 
 
 async def leave_team(session: AsyncSession, user: User, team: Team) -> None:
+    team = await lock_team(session, team.id)
     m = require_active_member(team, user)
     m.status = MEMBER_LEFT
     m.is_ready = False
@@ -596,6 +621,7 @@ async def leave_team(session: AsyncSession, user: User, team: Team) -> None:
 
 
 async def admin_cancel(session: AsyncSession, team: Team) -> None:
+    team = await lock_team(session, team.id)
     if team.status not in TEAM_OPEN_STATUSES:
         raise AppError(409, "WRONG_STATE", "Team is already finished")
     team.status = TEAM_CANCELLED

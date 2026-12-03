@@ -70,6 +70,9 @@ const uz = {
   'profile.title': 'Profil',
   'profile.language': 'Til',
   'profile.age': '18+ tasdiqlangan',
+  'profile.screen': 'Ekran',
+  'profile.window': 'Oyna',
+  'profile.fullscreen': 'Toʻliq ekran',
   'profile.editHint': 'Oʻzgarishlar «Saqlash» tugmasi bilan saqlanadi',
 
   'city.bukhara': 'Buxoro',
