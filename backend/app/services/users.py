@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.telegram import TelegramUser
 from app.models import User, UserProfile
+from app.services.discipline import status_of
 from app.services.levels import level_info
 
 SUPPORTED_LANGS = ("uz", "ru", "en")
@@ -52,5 +53,6 @@ def serialize_user(user: User) -> dict:
         "onboarding_completed": p.onboarding_completed,
         "xp": p.xp,
         "is_admin": user.telegram_id in get_settings().admin_ids,
+        "discipline": status_of(user),
         **level_info(p.xp),
     }

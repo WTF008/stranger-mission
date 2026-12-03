@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AuthGate } from '../features/auth/AuthGate'
 import { useTelegramSetup } from '../hooks/useTelegram'
+import { PresenceSocket } from '../hooks/usePresence'
 import { useAuth } from '../store/auth'
 import { Providers } from './providers'
 import { AppRoutes } from './router'
@@ -26,6 +27,7 @@ export default function App() {
     <Providers>
       <HtmlLang />
       <AuthGate>
+        <PresenceSocket />
         <Column>
           <AppRoutes />
         </Column>

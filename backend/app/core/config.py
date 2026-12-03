@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     admin_telegram_ids: str = ""  # comma separated Telegram user IDs with admin access
     match_wait_seconds: int = 180  # after this wait a smaller team (>= min size) is formed
     leader_vote_seconds: int = 180
+    # Discipline: leaving the app before the mission starts
+    exit_grace_seconds: int = 60
+    exit_penalty_xp: int = 20
+    exits_per_blacklist: int = 3
+    blacklist_minutes: int = 30
+    blacklists_before_block: int = 3
 
     # CORS: comma separated list; webapp_url is always allowed
     cors_origins: str = "http://localhost:5173"

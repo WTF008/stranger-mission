@@ -14,6 +14,7 @@ type State = { kind: 'loading' } | { kind: 'ready' } | { kind: 'outside' } | { k
 export function AuthGate({ children }: { children: ReactNode }) {
   const setAuth = useAuth((s) => s.setAuth)
   const setLang = useAuth((s) => s.setLang)
+  const sessionError = useAuth((s) => s.sessionError)
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   const login = useCallback(async () => {
@@ -42,6 +43,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     void login()
   }, [login])
 
+  if (sessionError) return <ErrorScreen code={sessionError} onRetry={() => { useAuth.getState().setSessionError(null); void login() }} />
   if (state.kind === 'loading') return <Splash />
   if (state.kind === 'outside') return <OpenInTelegram />
   if (state.kind === 'error') return <ErrorScreen code={state.code} onRetry={login} />

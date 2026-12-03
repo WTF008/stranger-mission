@@ -64,7 +64,9 @@ export function UserRow({ u }: { u: AdminUser }) {
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        {!u.is_active && <Tag tone="bg-danger/15 text-danger">Bloklangan</Tag>}
+        {!u.is_active && <Tag tone="bg-danger/15 text-danger">{u.block_reason === 'auto' ? 'Avto-blok' : 'Bloklangan'}</Tag>}
+        {u.is_active && u.discipline?.blacklisted_until && <Tag tone="bg-danger/15 text-danger">Qora roʻyxat</Tag>}
+        {u.discipline?.penalty_count > 0 && <span className="text-[11px] text-danger/80">jarima: {u.discipline.penalty_count}</span>}
         {u.is_admin && <Tag tone="bg-sage/15 text-sage">Admin</Tag>}
         {u.is_active && !u.onboarding_completed && <Tag>Onboarding</Tag>}
       </div>

@@ -6,6 +6,8 @@ import type {
 } from '../types'
 import { getInitData } from '../hooks/useTelegram'
 
+export type AdminUserFilter = 'all' | 'active' | 'blocked' | 'blacklisted' | 'penalized'
+
 export const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 
 export const http = axios.create({ baseURL: `${BASE}/api/v1`, timeout: 75_000 })
@@ -39,7 +41,9 @@ async function renewSession(): Promise<boolean> {
     const d = r.data.data
     setAuth(d.access_token, d.refresh_token, d.user)
     return true
-  } catch {
+  } catch (e) {
+    const code = errorCode(e)
+    if (code === 'USER_BLOCKED' || code === 'USER_AUTO_BLOCKED') useAuth.getState().setSessionError(code)
     return false
   }
 }
@@ -163,7 +167,7 @@ export const api = {
     async cancelTeam(id: string) {
       await http.post(`/admin/teams/${id}/cancel`)
     },
-    async users(q: string, status: 'all' | 'active' | 'blocked', offset = 0) {
+    async users(q: string, status: AdminUserFilter, offset = 0) {
       return (await http.get<ApiEnvelope<{ total: number; items: AdminUser[] }>>('/admin/users', {
         params: { q, status, offset, limit: 50 },
       })).data.data
@@ -176,6 +180,12 @@ export const api = {
     },
     async unblock(id: string) {
       return (await http.post<ApiEnvelope<AdminUser>>(`/admin/users/${id}/unblock`)).data.data
+    },
+    async unblacklist(id: string) {
+      return (await http.post<ApiEnvelope<AdminUser>>(`/admin/users/${id}/unblacklist`)).data.data
+    },
+    async resetPenalties(id: string) {
+      return (await http.post<ApiEnvelope<AdminUser>>(`/admin/users/${id}/reset-penalties`)).data.data
     },
     async queueAll() {
       return (await http.get<ApiEnvelope<AdminQueueAll[]>>('/admin/queue')).data.data

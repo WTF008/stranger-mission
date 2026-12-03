@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import admin, auth, missions, teams, users, ws
 from app.core.config import get_settings
 from app.core.errors import AppError, ok, register_error_handlers
+from app.services import discipline
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI):
         log.warning("BOT_TOKEN is not set: Telegram login and the bot are disabled")
     matcher = asyncio.create_task(_matcher_loop()) if settings.is_prod else None
     yield
+    discipline.shutting_down = True  # connections dropping on shutdown are not exits
     if matcher:
         matcher.cancel()
     if app.state.bot is not None:

@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { Card, SectionTitle } from '../../components/ui/Card'
 import { haptic } from '../../hooks/useTelegram'
-import { api, errorCode } from '../../services/api'
+import { api, errorCode, type AdminUserFilter } from '../../services/api'
 import type { AdminSubmission } from '../../types'
 import { FilterChips, StatBox, Tag, TeamRow, UserRow, ago } from './common'
 
@@ -61,6 +61,9 @@ function OverviewTab({ stats: s }: { stats?: Record<string, number> }) {
           <StatBox label="Faol jamoa" value={s.open_teams} tone={s.open_teams ? 'text-accent' : ''} />
           <StatBox label="Bajarilgan" value={s.completed_teams} />
           <StatBox label="Tekshiruvda" value={s.pending_submissions} tone={s.pending_submissions ? 'text-sage' : ''} />
+          <StatBox label="Qora roʻyxatda" value={s.blacklisted ?? 0} tone={s.blacklisted ? 'text-danger' : ''} />
+          <StatBox label="24 soatda jarima" value={s.penalties_24h ?? 0} tone={s.penalties_24h ? 'text-danger' : ''} />
+          <StatBox label="Bloklangan" value={s.blocked} tone={s.blocked ? 'text-danger' : ''} />
         </div>
       )}
 
@@ -98,7 +101,7 @@ function OverviewTab({ stats: s }: { stats?: Record<string, number> }) {
 function UsersTab() {
   const [q, setQ] = useState('')
   const [debounced, setDebounced] = useState('')
-  const [status, setStatus] = useState<'all' | 'active' | 'blocked'>('all')
+  const [status, setStatus] = useState<AdminUserFilter>('all')
   useEffect(() => {
     const id = setTimeout(() => setDebounced(q), 300)
     return () => clearTimeout(id)
@@ -117,7 +120,7 @@ function UsersTab() {
         className="w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-accent focus:outline-none"
       />
       <div className="mt-3">
-        <FilterChips value={status} onChange={setStatus} options={[['all', 'Hammasi'], ['active', 'Faol'], ['blocked', 'Bloklangan']]} />
+        <FilterChips value={status} onChange={setStatus} options={[['all', 'Hammasi'], ['active', 'Faol'], ['penalized', 'Jarimali'], ['blacklisted', 'Qora roʻyxat'], ['blocked', 'Bloklangan']]} />
       </div>
       <p className="mt-3 text-xs text-muted">Topildi: {users.data?.total ?? '…'}</p>
       <div className="mt-2 space-y-2">

@@ -9,7 +9,8 @@ import { StatusPill } from '../components/common/StatusPill'
 import { confirmAction } from '../hooks/confirm'
 import { fmtDuration, useCountdown } from '../hooks/useCountdown'
 import { useTeamSocket } from '../hooks/useTeamSocket'
-import { haptic, useBackButton, useMediaQuery } from '../hooks/useTelegram'
+import { getTelegram, haptic, useBackButton, useMediaQuery } from '../hooks/useTelegram'
+import { ExitWarning, KickedNotice } from '../features/discipline/Discipline'
 import { api, errorCode } from '../services/api'
 import { useAuth } from '../store/auth'
 import { useT, type TKey } from '../i18n'
@@ -17,6 +18,7 @@ import type { ChatMessage, TeamDetail } from '../types'
 
 type Tab = 'team' | 'clues' | 'chat'
 const OPEN = ['LEADER_VOTING', 'READY', 'MISSION_ACTIVE', 'SUBMITTED']
+const PRE_MISSION = ['LEADER_VOTING', 'READY']
 
 export function TeamRoom() {
   const t = useT()
@@ -53,6 +55,15 @@ export function TeamRoom() {
   useEffect(() => {
     if (tab === 'chat') setUnread(0)
   }, [tab, msgQ.data?.length])
+
+  // Before the mission starts, leaving the app costs a strike: Telegram asks before closing.
+  const preMission = Boolean(teamQ.data?.is_member && PRE_MISSION.includes(teamQ.data.status))
+  useEffect(() => {
+    const tg = getTelegram()
+    if (!tg || !preMission) return
+    tg.enableClosingConfirmation?.()
+    return () => tg.disableClosingConfirmation?.()
+  }, [preMission])
 
   const team = teamQ.data
   if (!team) {
@@ -188,6 +199,8 @@ function TeamTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail)
 
   return (
     <section className="flex-1 px-5 pt-5 pb-safe">
+      {!team.is_member && team.my_penalty && <KickedNotice penalty={team.my_penalty} />}
+      {team.is_member && PRE_MISSION.includes(team.status) && <ExitWarning />}
       {team.vote.open && team.is_member && (
         <div className="mb-5">
           <h2 className="font-display text-[26px] font-medium leading-tight">{t('team.voteTitle')}</h2>
@@ -220,7 +233,7 @@ function TeamTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail)
         </div>
       )}
 
-      {!isOpen && <ResultCard team={team} />}
+      {!isOpen && !team.my_penalty && <ResultCard team={team} />}
 
       <ul className="divide-y divide-text/10 border-y border-text/10">
         {team.members.map((m) => (
@@ -324,6 +337,8 @@ function ResultCard({ team }: { team: TeamDetail }) {
   const user = useAuth((s) => s.user)
   const setUser = useAuth((s) => s.setUser)
   const ok = team.status === 'COMPLETED'
+  const play = useQuery({ queryKey: ['playState'], queryFn: api.playState })
+  const requeued = team.status === 'CANCELLED' && !team.my_penalty && play.data?.state === 'waiting'
   useEffect(() => {
     if (ok) api.me().then(setUser).catch(() => undefined) // fresh XP and level
   }, [ok, setUser])
@@ -338,8 +353,13 @@ function ResultCard({ team }: { team: TeamDetail }) {
           <p className="font-display text-[34px] font-medium text-accent">+{team.mission.xp_reward} XP</p>
         </div>
       )}
+      {requeued && <p className="mt-4 max-w-[32ch] text-[14px] leading-relaxed text-muted">{t('team.disbandedText')}</p>}
       <div className="mt-7 w-full">
-        <Button variant={ok ? 'primary' : 'secondary'} onClick={() => navigate('/missions')}>{t('team.back')}</Button>
+        {requeued ? (
+          <Button onClick={() => navigate('/queue')}>{t('team.toQueue')}</Button>
+        ) : (
+          <Button variant={ok ? 'primary' : 'secondary'} onClick={() => navigate('/missions')}>{t('team.back')}</Button>
+        )}
       </div>
     </div>
   )

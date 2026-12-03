@@ -6,6 +6,8 @@ import { SectionTitle } from '../components/ui/Card'
 import { MissionMeta } from '../components/common/MissionCard'
 import { haptic, useBackButton } from '../hooks/useTelegram'
 import { api, errorCode } from '../services/api'
+import { BlacklistNotice, useBlacklistLeft } from '../features/discipline/Discipline'
+import { useAuth } from '../store/auth'
 import { useT, type TKey } from '../i18n'
 
 export function MissionDetails() {
@@ -15,6 +17,8 @@ export function MissionDetails() {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['mission', id], queryFn: () => api.mission(id!) })
   const [size, setSize] = useState<number | null>(null)
+  const setUser = useAuth((s) => s.setUser)
+  const blacklisted = useBlacklistLeft() > 0
   const back = useCallback(() => navigate('/missions'), [navigate])
   useBackButton(back)
 
@@ -29,6 +33,7 @@ export function MissionDetails() {
     onError: (e) => {
       haptic('error')
       if (errorCode(e) === 'ALREADY_IN_TEAM' || errorCode(e) === 'ALREADY_IN_QUEUE') navigate('/play')
+      if (errorCode(e) === 'BLACKLISTED') api.me().then(setUser).catch(() => undefined)
     },
   })
 
@@ -89,9 +94,9 @@ export function MissionDetails() {
       <p className="mt-2 text-xs text-muted">{t('mission.teamSizeHint')}</p>
       <p className="mt-4 text-xs text-muted">{m.verification_type === 'code' ? t('mission.verifyCode') : t('mission.verifyManual')}</p>
 
-      {join.isError && <p className="mt-3 text-sm text-danger">{t('error.generic')} ({errorCode(join.error)})</p>}
+      {join.isError && errorCode(join.error) !== 'BLACKLISTED' && <p className="mt-3 text-sm text-danger">{t('error.generic')} ({errorCode(join.error)})</p>}
       <div className="mt-6">
-        <Button onClick={() => join.mutate()} loading={join.isPending}>{t('mission.join')}</Button>
+        {blacklisted ? <BlacklistNotice compact /> : <Button onClick={() => join.mutate()} loading={join.isPending}>{t('mission.join')}</Button>}
       </div>
     </main>
   )

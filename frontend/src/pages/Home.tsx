@@ -8,11 +8,13 @@ import { MissionCard, MissionMeta } from '../components/common/MissionCard'
 import { cityKey } from '../features/profile/options'
 import { api } from '../services/api'
 import { useAuth } from '../store/auth'
+import { BlacklistNotice, useBlacklistLeft } from '../features/discipline/Discipline'
 import { useT, type TKey } from '../i18n'
 
 export function Home() {
   const t = useT()
   const user = useAuth((s) => s.user)!
+  const blacklisted = useBlacklistLeft() > 0
   const play = useQuery({ queryKey: ['playState'], queryFn: api.playState, refetchInterval: 20_000 })
   const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats })
   const missions = useQuery({ queryKey: ['missions', 'all'], queryFn: () => api.missions() })
@@ -38,7 +40,9 @@ export function Home() {
 
       {/* Hero: the player's live state, or the next mission as an invitation */}
       <section className="mt-10">
-        {ps && ps.state !== 'idle' ? (
+        {blacklisted && (!ps || ps.state === 'idle') ? (
+          <BlacklistNotice />
+        ) : ps && ps.state !== 'idle' ? (
           <div className="relative overflow-hidden rounded-2xl border border-accent/25 bg-accent/[0.04] p-6">
             <div className="absolute -right-6 -top-6 opacity-40"><LogoMark size={130} motion="loop" missing={false} /></div>
             <p className="font-display text-[15px] italic text-accent">{ps.state === 'in_team' ? t('state.inTeam') : t('state.waiting')}</p>

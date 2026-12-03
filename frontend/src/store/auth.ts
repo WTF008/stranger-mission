@@ -7,6 +7,9 @@ interface AuthState {
   refreshToken: string | null
   user: User | null
   lang: Lang
+  /** Set when a silent re-login is refused (blocked account); AuthGate shows the error screen. */
+  sessionError: string | null
+  setSessionError: (code: string | null) => void
   setAuth: (access: string, refresh: string, user: User) => void
   setTokens: (access: string, refresh: string) => void
   setUser: (user: User) => void
@@ -20,6 +23,8 @@ export const useAuth = create<AuthState>((set) => ({
   refreshToken: null,
   user: null,
   lang: 'uz',
+  sessionError: null,
+  setSessionError: (sessionError) => set({ sessionError }),
   setAuth: (accessToken, refreshToken, user) => set({ accessToken, refreshToken, user, lang: user.language }),
   setTokens: (accessToken, refreshToken) => set({ accessToken, refreshToken }),
   setUser: (user) => set({ user, lang: user.language }),

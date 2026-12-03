@@ -10,14 +10,14 @@ from app.core.config import get_settings
 from app.core.database import get_session
 from app.core.errors import AppError, ok
 from app.models import (
-    Achievement, Mission, MissionClue, MissionParticipant, Submission, Team, TeamMember, User, UserProfile,
+    Achievement, Mission, MissionClue, MissionParticipant, Submission, Team, TeamMember, User, UserPenalty, UserProfile,
 )
 from app.models.game import (
     MISSION_CLOSED, MISSION_DRAFT, MISSION_PUBLISHED, QUEUE_WAITING, SUB_PENDING, TEAM_COMPLETED,
     TEAM_OPEN_STATUSES,
 )
 from app.schemas.game import MissionIn, ReviewIn
-from app.services import game
+from app.services import discipline, game
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 settings = get_settings()
@@ -248,6 +248,8 @@ def user_row(u: User) -> dict:
         "age_confirmed": bool(p and p.age_confirmed_at), "onboarding_completed": bool(p and p.onboarding_completed),
         "created_at": game.aware(u.created_at).isoformat(),
         "last_login_at": game.aware(u.last_login_at).isoformat() if u.last_login_at else None,
+        "block_reason": u.block_reason,
+        "discipline": discipline.status_of(u),
     }
 
 
@@ -266,6 +268,10 @@ async def users(q: str = Query(default="", max_length=100), status: str = Query(
         stmt = stmt.where(User.is_active.is_(True))
     elif status == "blocked":
         stmt = stmt.where(User.is_active.is_(False))
+    elif status == "blacklisted":
+        stmt = stmt.where(User.blacklisted_until > game.now())
+    elif status == "penalized":
+        stmt = stmt.where(User.penalty_count > 0)
     total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (await session.execute(stmt.order_by(User.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return ok({"total": total, "items": [user_row(u) for u in rows]})
@@ -287,8 +293,16 @@ async def user_detail(user_id: uuid.UUID, _: User = Depends(admin_user), session
         select(MissionParticipant, Mission).join(Mission, Mission.id == MissionParticipant.mission_id).where(
             MissionParticipant.user_id == u.id, MissionParticipant.status == QUEUE_WAITING)
     )).first()
+    penalties = (await session.execute(
+        select(UserPenalty, Team, Mission).outerjoin(Team, Team.id == UserPenalty.team_id)
+        .outerjoin(Mission, Mission.id == Team.mission_id).where(UserPenalty.user_id == u.id)
+        .order_by(UserPenalty.created_at.desc()).limit(50)
+    )).all()
     return ok({
         **user_row(u),
+        "penalties": [{"id": str(pn.id), "kind": pn.kind, "action": pn.action, "xp_delta": pn.xp_delta,
+                       "team_id": str(t.id) if t else None, "mission_title": m.title if m else None,
+                       "created_at": game.aware(pn.created_at).isoformat()} for pn, t, m in penalties],
         "badges": badges,
         "waiting_for": waiting[1].title if waiting else None,
         "teams": [{"team_id": str(t.id), "mission_title": m.title, "status": t.status, "role": tm.role,
@@ -305,6 +319,7 @@ async def block_user(user_id: uuid.UUID, admin: User = Depends(admin_user), sess
     if u.id == admin.id or u.telegram_id in settings.admin_ids:
         raise AppError(400, "CANNOT_BLOCK_ADMIN", "Admins cannot be blocked here")
     u.is_active = False
+    u.block_reason = "admin"
     await session.commit()
     # a blocked user leaves the queue and their active team
     await game.leave_queue(session, u)
@@ -320,8 +335,35 @@ async def unblock_user(user_id: uuid.UUID, _: User = Depends(admin_user), sessio
     if u is None:
         raise AppError(404, "USER_NOT_FOUND", "User not found")
     u.is_active = True
+    if u.block_reason == "auto":  # a fresh start, otherwise the next blacklist blocks again at once
+        u.blacklist_count = 0
+        u.exit_strikes = 0
+    u.block_reason = None
+    u.blacklisted_until = None
     await session.commit()
     return ok(user_row(u), "User unblocked")
+
+
+@router.post("/users/{user_id}/unblacklist")
+async def unblacklist_user(user_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    u = await session.get(User, user_id)
+    if u is None:
+        raise AppError(404, "USER_NOT_FOUND", "User not found")
+    u.blacklisted_until = None
+    await session.commit()
+    return ok(user_row(u), "Removed from blacklist")
+
+
+@router.post("/users/{user_id}/reset-penalties")
+async def reset_penalties(user_id: uuid.UUID, _: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    u = await session.get(User, user_id)
+    if u is None:
+        raise AppError(404, "USER_NOT_FOUND", "User not found")
+    u.exit_strikes = 0
+    u.blacklist_count = 0
+    u.blacklisted_until = None
+    await session.commit()
+    return ok(user_row(u), "Warnings reset")
 
 
 @router.get("/queue")
@@ -346,6 +388,8 @@ async def analytics(_: User = Depends(admin_user), session: AsyncSession = Depen
         "active_24h": await count(User, User.last_login_at >= day_ago),
         "new_24h": await count(User, User.created_at >= day_ago),
         "blocked": await count(User, User.is_active.is_(False)),
+        "blacklisted": await count(User, User.blacklisted_until > game.now()),
+        "penalties_24h": await count(UserPenalty, UserPenalty.created_at >= game.now() - timedelta(hours=24)),
         "onboarded": await count(UserProfile, UserProfile.onboarding_completed.is_(True)),
         "published_missions": await count(Mission, Mission.status == MISSION_PUBLISHED),
         "waiting": await count(MissionParticipant, MissionParticipant.status == QUEUE_WAITING),

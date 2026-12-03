@@ -21,7 +21,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import (
     Achievement, Mission, MissionParticipant, Submission, Team, TeamLeaderVote, TeamMember,
-    TeamMemberClue, TeamMessage, User,
+    TeamMemberClue, TeamMessage, User, UserPenalty,
 )
 from app.models.game import (
     MEMBER_ACTIVE, MEMBER_DONE, MEMBER_LEFT, MISSION_PUBLISHED, QUEUE_LEFT, QUEUE_MATCHED,
@@ -156,6 +156,9 @@ async def user_state(session: AsyncSession, user: User) -> dict:
 async def join_queue(session: AsyncSession, user: User, mission_id: uuid.UUID, preferred: int | None) -> dict:
     if not (user.profile and user.profile.onboarding_completed):
         raise AppError(403, "ONBOARDING_REQUIRED", "Complete onboarding (18+ and profile) first")
+    until = aware(user.blacklisted_until)
+    if until is not None and until > now():
+        raise AppError(403, "BLACKLISTED", f"Blacklisted until {until.isoformat()}")
     mission = await session.get(Mission, mission_id)
     if mission is None or mission.status != MISSION_PUBLISHED:
         raise AppError(404, "MISSION_NOT_FOUND", "Mission not found")
@@ -595,8 +598,15 @@ async def _led_completed(session: AsyncSession, user_id: uuid.UUID) -> int:
     )).scalar_one()
 
 
-async def leave_team(session: AsyncSession, user: User, team: Team) -> None:
+PRE_MISSION_STATUSES = (TEAM_LEADER_VOTING, TEAM_READY)
+
+
+async def leave_team(session: AsyncSession, user: User, team: Team, *, reason: str = "left",
+                     only_if_status: tuple[str, ...] | None = None) -> None:
+    """A member leaves (reason="left"), is removed for leaving the app (reason="app_exit") or blocked."""
     team = await lock_team(session, team.id)
+    if only_if_status is not None and team.status not in only_if_status:
+        raise AppError(409, "WRONG_STATE", "Team is no longer in this phase")
     m = require_active_member(team, user)
     m.status = MEMBER_LEFT
     m.is_ready = False
@@ -607,17 +617,43 @@ async def leave_team(session: AsyncSession, user: User, team: Team) -> None:
     for mc in clues:
         mc.is_revealed = True
         mc.revealed_at = now()
-    session.add(_sys(team.id, "member_left", name=user.first_name))
+    session.add(_sys(team.id, "member_kicked" if reason == "app_exit" else "member_left", name=user.first_name))
     remaining = [x for x in team.members if x.status == MEMBER_ACTIVE]
+    requeue: list[TeamMember] = []
     if not remaining:
         team.status = TEAM_CANCELLED
+        team.completed_at = now()
+    elif team.status in PRE_MISSION_STATUSES and len(remaining) < team.mission.min_team_size:
+        # Too few people to play: disband and put the rest back in the queue with their old place.
+        team.status = TEAM_CANCELLED
+        team.completed_at = now()
+        session.add(_sys(team.id, "team_disbanded"))
+        if team.mission.status == MISSION_PUBLISHED:
+            requeue = remaining
+        for x in remaining:
+            old = (await session.execute(select(MissionParticipant).where(
+                MissionParticipant.team_id == team.id, MissionParticipant.user_id == x.user_id))).scalars().first()
+            x.status = MEMBER_DONE
+            if x in requeue:
+                session.add(MissionParticipant(
+                    mission_id=team.mission_id, user_id=x.user_id,
+                    preferred_team_size=old.preferred_team_size if old else None,
+                    joined_at=aware(x.queue_joined_at) or now(),
+                ))
     elif team.leader_id == user.id:
         team.leader_id = None
         team.vote_round += 1
         team.vote_deadline = now() + timedelta(seconds=settings.leader_vote_seconds)
         session.add(_sys(team.id, "leader_revote"))
+    recipients = []
+    for x in requeue:
+        recipients.append((x.user.telegram_id, x.user.profile.language if x.user.profile else "uz"))
+    mission_id, title = team.mission_id, team.mission.title
     await session.commit()
     await hub.broadcast(team.id, {"type": "member_left"})
+    if requeue:
+        notify(recipients, "n_requeued", mission=title)
+        await try_match(session, mission_id)
 
 
 async def admin_cancel(session: AsyncSession, team: Team) -> None:
@@ -745,6 +781,12 @@ async def team_detail(session: AsyncSession, team: Team, viewer: User) -> dict:
     )).scalars())
     used = len(subs) if len(subs) < 10 else await _attempts_used(session, team)
     is_member = me is not None and me.status == MEMBER_ACTIVE
+    my_penalty = None
+    if me is not None and me.status == MEMBER_LEFT:
+        pn = (await session.execute(select(UserPenalty).where(
+            UserPenalty.team_id == team.id, UserPenalty.user_id == viewer.id))).scalars().first()
+        if pn is not None:
+            my_penalty = {"action": pn.action, "xp_delta": pn.xp_delta}
     return {
         "id": str(team.id),
         "status": team.status,
@@ -768,6 +810,8 @@ async def team_detail(session: AsyncSession, team: Team, viewer: User) -> dict:
         ],
         "my_role": me.role if me else None,
         "is_member": is_member,
+        "my_status": me.status if me else None,
+        "my_penalty": my_penalty,
         "started_at": aware(team.started_at).isoformat() if team.started_at else None,
         "deadline_at": aware(team.deadline_at).isoformat() if team.deadline_at else None,
         "completed_at": aware(team.completed_at).isoformat() if team.completed_at else None,

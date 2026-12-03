@@ -19,6 +19,19 @@ export interface User {
   level_min_xp: number
   next_level_xp: number | null
   is_admin: boolean
+  discipline: Discipline
+}
+
+export interface Discipline {
+  penalty_count: number
+  exit_strikes: number
+  exits_per_blacklist: number
+  blacklist_count: number
+  blacklists_before_block: number
+  blacklisted_until: string | null
+  exit_grace_seconds: number
+  exit_penalty_xp: number
+  blacklist_minutes: number
 }
 
 export interface AuthPayload {
@@ -106,6 +119,8 @@ export interface TeamDetail {
   members: TeamMemberView[]
   my_role: string | null
   is_member: boolean
+  my_status: string | null
+  my_penalty: { action: 'warning' | 'blacklist' | 'block'; xp_delta: number } | null
   started_at: string | null
   deadline_at: string | null
   completed_at: string | null
@@ -219,9 +234,22 @@ export interface AdminUser {
   onboarding_completed: boolean
   created_at: string
   last_login_at: string | null
+  block_reason: 'admin' | 'auto' | null
+  discipline: Discipline
+}
+
+export interface AdminPenalty {
+  id: string
+  kind: string
+  action: 'warning' | 'blacklist' | 'block'
+  xp_delta: number
+  team_id: string | null
+  mission_title: string | null
+  created_at: string
 }
 
 export interface AdminUserDetail extends AdminUser {
+  penalties: AdminPenalty[]
   badges: string[]
   waiting_for: string | null
   teams: { team_id: string; mission_title: string; status: TeamStatus; role: string; member_status: string; is_leader: boolean; created_at: string }[]

@@ -320,8 +320,14 @@ def test_admin_users_teams_and_moderation(client, admin):
     assert {m["name"]: m["status"] for m in members}["Bekzod"] == "left"
     assert client.get("/api/v1/admin/users", headers=admin["h"], params={"status": "blocked"}).json()["data"]["total"] == 1
     assert client.post(f"/api/v1/admin/users/{admin['id']}/block", headers=admin["h"]).json()["error_code"] == "CANNOT_BLOCK_ADMIN"
+    # with one player left the pre-mission team is disbanded and the rest go back to the queue
+    assert team(client, a, tid)["status"] == "CANCELLED"
+    assert state(client, a)["state"] == "waiting"
     client.post(f"/api/v1/admin/users/{b['id']}/unblock", headers=admin["h"])
     assert client.get("/api/v1/users/me", headers=b["h"]).status_code == 200
+    client.post(f"/api/v1/missions/{mid}/join", headers=b["h"], json={})
+    client.post(f"/api/v1/admin/missions/{mid}/match-now", headers=admin["h"])
+    tid = state(client, a)["team_id"]
 
     # admin cancels the team
     assert client.post(f"/api/v1/admin/teams/{tid}/cancel", headers=admin["h"]).status_code == 200

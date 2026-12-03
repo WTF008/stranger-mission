@@ -10,6 +10,7 @@ import { Segmented } from '../components/ui/Segmented'
 import { api } from '../services/api'
 import { useAuth } from '../store/auth'
 import { useT, type Lang } from '../i18n'
+import { DisciplineSection } from '../features/discipline/Discipline'
 
 export function Profile() {
   const t = useT()
@@ -97,6 +98,8 @@ export function Profile() {
         </Button>
       </div>
       <p className="mt-3 text-center text-[12px] text-muted/70">{t('profile.editHint')}</p>
+
+      <DisciplineSection />
     </main>
   )
 }

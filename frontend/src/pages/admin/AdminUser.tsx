@@ -7,6 +7,8 @@ import { Card, SectionTitle } from '../../components/ui/Card'
 import { StatusPill } from '../../components/common/StatusPill'
 import { confirmAction } from '../../hooks/confirm'
 import { haptic, useBackButton } from '../../hooks/useTelegram'
+import { fmtDuration, useCountdown } from '../../hooks/useCountdown'
+import type { AdminUserDetail } from '../../types'
 import { api, errorCode } from '../../services/api'
 import { BADGE_UZ, CITY_UZ, Tag, ago, fmtDate } from './common'
 
@@ -23,6 +25,61 @@ function Info({ label, value }: { label: string; value: React.ReactNode }) {
       <span className="text-muted">{label}</span>
       <span className="text-right">{value}</span>
     </div>
+  )
+}
+
+const ACTION_UZ: Record<string, string> = { warning: 'ogohlantirish', blacklist: 'qora roʻyxat', block: 'blok' }
+
+/** Penalties for leaving the app before the mission, and the admin's ways out. */
+function Discipline({ u }: { u: AdminUserDetail }) {
+  const qc = useQueryClient()
+  const d = u.discipline
+  const left = useCountdown(d.blacklisted_until)
+  const run = useMutation({
+    mutationFn: async (kind: 'unblacklist' | 'reset') => {
+      if (kind === 'reset' && !(await confirmAction(`${u.first_name}: ogohlantirish va qora roʻyxat hisoblagichlari nolga tushirilsinmi? Jarimalar tarixi qoladi.`))) return null
+      return kind === 'unblacklist' ? api.admin.unblacklist(u.id) : api.admin.resetPenalties(u.id)
+    },
+    onSuccess: (r) => {
+      if (!r) return
+      haptic('success')
+      qc.invalidateQueries({ queryKey: ['admin'] })
+    },
+    onError: () => haptic('error'),
+  })
+  if (d.penalty_count === 0 && !d.blacklisted_until && u.block_reason !== 'auto') return null
+  return (
+    <>
+      <SectionTitle>Intizom</SectionTitle>
+      <Card className="py-2">
+        <Info label="Jarimalar" value={<span className="text-danger">{d.penalty_count}</span>} />
+        <Info label="Ogohlantirish" value={`${d.exit_strikes} / ${d.exits_per_blacklist}`} />
+        <Info label="Qora roʻyxat" value={`${d.blacklist_count} / ${d.blacklists_before_block}`} />
+        {left ? <Info label="Qora roʻyxat tugaydi" value={<span className="font-display text-danger tabular-nums">{fmtDuration(left)}</span>} /> : null}
+      </Card>
+      <div className="mt-3 space-y-2">
+        {left && u.is_active ? <Button variant="secondary" onClick={() => run.mutate('unblacklist')} loading={run.isPending}>Qora roʻyxatdan chiqarish</Button> : null}
+        {u.is_active && (d.exit_strikes > 0 || d.blacklist_count > 0) && (
+          <Button variant="secondary" onClick={() => run.mutate('reset')} loading={run.isPending}>Hisobni nolga tushirish</Button>
+        )}
+      </div>
+      <div className="mt-3 divide-y divide-text/10 border-y border-text/10">
+        {u.penalties.map((p) => (
+          <div key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+            <div className="min-w-0">
+              <p className="truncate">
+                Ilovadan chiqdi{p.mission_title && <>, {p.team_id ? <Link to={`/admin/teams/${p.team_id}`} className="text-accent">{p.mission_title}</Link> : p.mission_title}</>}
+              </p>
+              <p className="text-[12px] text-muted">{fmtDate(p.created_at)}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className={p.action === 'warning' ? 'text-muted' : 'text-danger'}>{ACTION_UZ[p.action] ?? p.action}</p>
+              {p.xp_delta !== 0 && <p className="text-[12px] text-danger">{p.xp_delta} XP</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -61,7 +118,8 @@ export function AdminUser() {
           <p className="truncate font-display text-lg">{u.full_name || u.first_name}</p>
           {u.username && <p className="text-sm text-muted">@{u.username}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {u.is_active ? <Tag tone="bg-accent/15 text-accent">Faol</Tag> : <Tag tone="bg-danger/15 text-danger">Bloklangan</Tag>}
+            {u.is_active ? <Tag tone="bg-accent/15 text-accent">Faol</Tag> : <Tag tone="bg-danger/15 text-danger">{u.block_reason === 'auto' ? 'Avtomatik bloklangan' : 'Bloklangan'}</Tag>}
+            {u.is_active && u.discipline.blacklisted_until && <Tag tone="bg-danger/15 text-danger">Qora roʻyxatda</Tag>}
             {u.is_admin && <Tag tone="bg-sage/15 text-sage">Admin</Tag>}
             {u.age_confirmed && <Tag>18+ ✓</Tag>}
             {!u.onboarding_completed && <Tag>Onboarding tugamagan</Tag>}
@@ -102,6 +160,8 @@ export function AdminUser() {
         </>
       )}
 
+      <Discipline u={u} />
+
       <SectionTitle>Jamoalar tarixi ({u.teams.length})</SectionTitle>
       <div className="space-y-2">
         {u.teams.map((t) => (
@@ -121,7 +181,7 @@ export function AdminUser() {
       {!u.is_admin && (
         <div className="mt-8">
           <Button variant={u.is_active ? 'secondary' : 'primary'} onClick={() => toggle.mutate()} loading={toggle.isPending}>
-            {u.is_active ? '⛔ Bloklash' : 'Blokdan chiqarish'}
+            {u.is_active ? 'Bloklash' : 'Blokdan chiqarish'}
           </Button>
           {toggle.isError && <p className="mt-2 text-xs text-danger">{errorCode(toggle.error)}</p>}
         </div>

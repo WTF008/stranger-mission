@@ -16,6 +16,13 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 settings = get_settings()
 
 
+def _ensure_active(user: User) -> None:
+    if not user.is_active:
+        if user.block_reason == "auto":
+            raise AppError(403, "USER_AUTO_BLOCKED", "Blocked after repeated blacklists")
+        raise AppError(403, "USER_BLOCKED", "User is blocked")
+
+
 @router.post("/telegram")
 async def auth_telegram(body: TelegramAuthIn, session: AsyncSession = Depends(get_session)):
     try:
@@ -25,8 +32,7 @@ async def auth_telegram(body: TelegramAuthIn, session: AsyncSession = Depends(ge
         raise AppError(status, e.code, e.message)
 
     user = await upsert_telegram_user(session, data.user)
-    if not user.is_active:
-        raise AppError(403, "USER_BLOCKED", "User is blocked")
+    _ensure_active(user)
     return ok({**create_tokens(user.id), "user": serialize_user(user)}, "Authenticated")
 
 
@@ -37,6 +43,7 @@ async def auth_dev(body: DevAuthIn, session: AsyncSession = Depends(get_session)
     tg = TelegramUser(id=body.telegram_id, first_name=body.first_name, username=body.username,
                       language_code=body.language_code)
     user = await upsert_telegram_user(session, tg)
+    _ensure_active(user)
     return ok({**create_tokens(user.id), "user": serialize_user(user)}, "Authenticated (dev)")
 
 

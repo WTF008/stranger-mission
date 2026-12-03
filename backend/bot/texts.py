@@ -24,6 +24,11 @@ TEXTS = {
         "n_completed": "🏆 Tabriklaymiz! <b>{mission}</b> missiyasi bajarildi. +{xp} XP",
         "n_rejected": "⚠️ <b>{mission}</b>: javob qabul qilinmadi. {comment}",
         "n_expired": "⌛ <b>{mission}</b> missiyasi vaqti tugadi.",
+        "n_kicked": "<b>{mission}</b>: missiya boshlanishidan oldin ilovadan chiqib ketdingiz, shuning uchun jamoadan chetlatildingiz. −{xp} XP. Ogohlantirish: {n}/{limit}.",
+        "n_blacklisted": "<b>{mission}</b>: ilovadan yana chiqib ketdingiz va jamoadan chetlatildingiz (−{xp} XP). {minutes} daqiqa qora roʻyxatdasiz: bu vaqtda missiyalarga yozila olmaysiz.",
+        "n_auto_blocked": "Siz {count} marta qora roʻyxatga tushdingiz, hisobingiz bloklandi. Blokni faqat admin olib tashlay oladi.",
+        "n_requeued": "<b>{mission}</b>: jamoada odam yetmay qoldi, jamoa tarqatildi. Siz yana navbatdasiz, oʻrningiz saqlangan.",
+        "n_admin_autoblock": "Avtomatik blok: {name} (ID {tg_id}) {count} marta qora roʻyxatga tushdi. Admin panel → Foydalanuvchilar.",
     },
     "ru": {
         "welcome": (
@@ -50,6 +55,11 @@ TEXTS = {
         "n_completed": "🏆 Поздравляем! Миссия <b>{mission}</b> выполнена. +{xp} XP",
         "n_rejected": "⚠️ <b>{mission}</b>: ответ не принят. {comment}",
         "n_expired": "⌛ Время миссии <b>{mission}</b> истекло.",
+        "n_kicked": "<b>{mission}</b>: вы вышли из приложения до начала миссии и исключены из команды. −{xp} XP. Предупреждение: {n}/{limit}.",
+        "n_blacklisted": "<b>{mission}</b>: вы снова вышли из приложения и исключены из команды (−{xp} XP). Вы в чёрном списке на {minutes} мин: записаться на миссии пока нельзя.",
+        "n_auto_blocked": "Вы {count} раза попали в чёрный список, аккаунт заблокирован. Снять блокировку может только администратор.",
+        "n_requeued": "<b>{mission}</b>: в команде не хватило людей, команда распущена. Вы снова в очереди, ваше место сохранено.",
+        "n_admin_autoblock": "Автоблокировка: {name} (ID {tg_id}) {count} раза попал в чёрный список.",
     },
     "en": {
         "welcome": (
@@ -76,6 +86,11 @@ TEXTS = {
         "n_completed": "🏆 Congratulations! Mission <b>{mission}</b> is complete. +{xp} XP",
         "n_rejected": "⚠️ <b>{mission}</b>: the answer was not accepted. {comment}",
         "n_expired": "⌛ Time is up for mission <b>{mission}</b>.",
+        "n_kicked": "<b>{mission}</b>: you left the app before the mission started and were removed from the team. −{xp} XP. Warning: {n}/{limit}.",
+        "n_blacklisted": "<b>{mission}</b>: you left the app again and were removed from the team (−{xp} XP). You are blacklisted for {minutes} minutes and can't join missions until then.",
+        "n_auto_blocked": "You were blacklisted {count} times, so your account is blocked. Only an admin can unblock it.",
+        "n_requeued": "<b>{mission}</b>: the team ran short of people and was disbanded. You are back in the queue and keep your place.",
+        "n_admin_autoblock": "Auto-block: {name} (ID {tg_id}) was blacklisted {count} times.",
     },
 }
 
