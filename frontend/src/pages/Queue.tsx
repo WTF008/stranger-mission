@@ -28,33 +28,30 @@ export function Queue() {
   const fallbackLeft = qi ? Math.max(0, qi.fallback_after_seconds - qi.waited_seconds) : 0
 
   return (
-    <main className="girih flex min-h-dvh flex-col items-center px-6 pt-16 pb-safe text-center">
-      <div className="relative">
-        <span className="absolute inset-0 animate-ping rounded-full bg-teal/10" />
-        <LogoMark size={110} spinning />
-      </div>
-      <h1 className="mt-8 font-display text-2xl">{t('queue.title')}</h1>
-      {qi && <p className="mt-1 text-sm text-teal">{qi.mission_title}</p>}
-      <p className="mt-3 max-w-xs text-[15px] leading-relaxed text-muted">{t('queue.text')}</p>
+    <main className="flex min-h-dvh flex-col items-center px-6 pt-16 pb-safe text-center">
+      <LogoMark size={128} motion="loop" />
+      <h1 className="mt-9 max-w-[12ch] font-display text-[40px] font-medium leading-[1.02]">{t('queue.title')}</h1>
+      {qi && <p className="mt-2 font-display text-[18px] italic text-accent">{qi.mission_title}</p>}
+      <p className="mt-4 max-w-xs text-[14px] leading-relaxed text-muted">{t('queue.text')}</p>
 
       {qi && (
-        <div className="mt-8 grid w-full max-w-sm grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-line bg-surface p-4">
-            <p className="font-display text-2xl">{qi.current_participants}</p>
-            <p className="mt-1 text-xs text-muted">{t('queue.inQueueLabel')}</p>
+        <div className="mt-10 grid w-full max-w-sm grid-cols-2 border-y border-text/10 py-5">
+          <div>
+            <p className="font-display text-[40px] font-medium leading-none">{qi.current_participants}</p>
+            <p className="mt-1.5 text-[12px] text-muted">{t('queue.inQueueLabel')}</p>
           </div>
-          <div className="rounded-2xl border border-line bg-surface p-4">
-            <p className="font-display text-2xl">{fmtDuration(qi.waited_seconds)}</p>
-            <p className="mt-1 text-xs text-muted">{t('queue.waitedLabel')}</p>
+          <div className="border-l border-text/10">
+            <p className="font-display text-[40px] font-medium leading-none tabular-nums">{fmtDuration(qi.waited_seconds)}</p>
+            <p className="mt-1.5 text-[12px] text-muted">{t('queue.waitedLabel')}</p>
           </div>
-          <p className="col-span-2 text-xs text-muted">
+          <p className="col-span-2 mt-5 text-[12px] text-muted">
             {t('queue.need', { n: qi.required_minimum })}
             {fallbackLeft > 0 && qi.current_participants >= qi.required_minimum ? ` · ${t('queue.fallback', { t: fmtDuration(fallbackLeft) })}` : ''}
           </p>
         </div>
       )}
 
-      <p className="mt-8 max-w-xs text-xs leading-relaxed text-muted/80">{t('queue.notify')}</p>
+      <p className="mt-8 max-w-xs font-display text-[16px] italic leading-snug text-muted">{t('queue.notify')}</p>
       <div className="mt-auto w-full max-w-sm pt-8">
         <Button variant="secondary" onClick={() => leave.mutate()} loading={leave.isPending}>{t('queue.leave')}</Button>
       </div>

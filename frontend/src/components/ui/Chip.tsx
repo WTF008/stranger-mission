@@ -17,18 +17,12 @@ export function Chip({ selected, onClick, children, badge }: Props) {
         haptic('select')
         onClick?.()
       }}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm transition active:scale-95 ${
-        selected
-          ? 'border-teal bg-teal/15 text-teal'
-          : 'border-line bg-surface text-text hover:border-muted/40'
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-[7px] text-[14px] transition active:scale-95 ${
+        selected ? 'border-accent/70 bg-accent/10 text-accent' : 'border-text/15 text-text/85 hover:border-text/30'
       }`}
     >
       {children}
-      {badge && (
-        <span className="rounded-full bg-gold/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold">
-          {badge}
-        </span>
-      )}
+      {badge && <span className="text-[11px] italic text-accent/80">{badge}</span>}
     </button>
   )
 }

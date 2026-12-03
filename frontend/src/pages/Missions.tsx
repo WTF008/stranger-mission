@@ -12,9 +12,9 @@ export function Missions() {
   const [cat, setCat] = useState('all')
   const q = useQuery({ queryKey: ['missions', cat], queryFn: () => api.missions(cat === 'all' ? undefined : cat) })
   return (
-    <main className="min-h-dvh px-5 pt-6 pb-28">
-      <h1 className="rise font-display text-2xl">{t('nav.missions')}</h1>
-      <div className="rise rise-2 -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+    <main className="min-h-dvh px-6 pt-7 pb-28">
+      <h1 className="font-display text-[40px] font-medium leading-none">{t('nav.missions')}</h1>
+      <div className="-mx-6 mt-5 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
         {CATS.map((c) => (
           <Chip key={c} selected={cat === c} onClick={() => setCat(c)}>
             {t(`cat.${c}` as TKey)}
@@ -22,7 +22,7 @@ export function Missions() {
         ))}
       </div>
       <div className="mt-5 grid gap-3 md:grid-cols-2">
-        {q.isLoading && [0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded-3xl bg-surface" />)}
+        {q.isLoading && [0, 1].map((i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-surface/60" />)}
         {q.data?.map((m) => <MissionCard key={m.id} m={m} />)}
         {q.data && q.data.length === 0 && <p className="py-10 text-center text-sm text-muted">{t('mission.empty')}</p>}
       </div>

@@ -7,11 +7,11 @@ export function Avatar({ name, src, size = 48 }: { name: string; src?: string | 
     .join('')
     .toUpperCase()
   return src ? (
-    <img src={src} alt="" width={size} height={size} className="rounded-2xl object-cover ring-1 ring-line" style={{ width: size, height: size }} />
+    <img src={src} alt="" width={size} height={size} className="rounded-full object-cover ring-1 ring-text/15" style={{ width: size, height: size }} />
   ) : (
     <div
-      className="flex items-center justify-center rounded-2xl bg-gradient-to-br from-teal-deep to-surface-2 font-display text-text ring-1 ring-line"
-      style={{ width: size, height: size, fontSize: size * 0.36 }}
+      className="flex items-center justify-center rounded-full bg-surface-2 font-display text-text/90 ring-1 ring-text/15"
+      style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
       {initials || '?'}
     </div>

@@ -14,8 +14,8 @@ import { FilterChips, Tag, fmtDate } from './common'
 
 const OPEN = ['LEADER_VOTING', 'READY', 'MISSION_ACTIVE', 'SUBMITTED']
 const SUB_UZ: Record<string, [string, string]> = {
-  pending: ['Kutilmoqda', 'bg-gold/15 text-gold'],
-  approved: ['Qabul qilindi', 'bg-teal/15 text-teal'],
+  pending: ['Kutilmoqda', 'bg-sage/15 text-sage'],
+  approved: ['Qabul qilindi', 'bg-accent/15 text-accent'],
   rejected: ['Rad etildi', 'bg-danger/15 text-danger'],
 }
 
@@ -53,11 +53,11 @@ export function AdminTeam() {
 
   return (
     <main className="min-h-dvh px-5 pt-6 pb-safe">
-      <Link to={`/admin/missions/${t.mission.id}`} className="text-xs text-teal">{t.mission.title} →</Link>
+      <Link to={`/admin/missions/${t.mission.id}`} className="text-xs text-accent">{t.mission.title}</Link>
       <div className="mt-1 flex items-center gap-2">
         <h1 className="font-display text-xl">Jamoa</h1>
         <StatusPill status={t.status} />
-        {t.vote_open && <Tag tone="bg-gold/15 text-gold">Ovoz berish</Tag>}
+        {t.vote_open && <Tag tone="bg-sage/15 text-sage">Ovoz berish</Tag>}
       </div>
       <Card className="mt-4 py-2 text-sm">
         {[
@@ -93,10 +93,10 @@ export function AdminTeam() {
               <Link to={`/admin/users/${m.user_id}`} className={`flex items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 ${m.status === 'left' ? 'opacity-50' : ''}`}>
                 <Avatar name={m.name} src={m.photo_url} size={40} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium">{m.name} {m.is_leader && '👑'}</p>
-                  <p className="text-xs text-teal">{m.role}{m.is_ready ? <span className="text-muted"> · tayyor</span> : null}</p>
+                  <p className="truncate text-[15px] font-medium">{m.name} {m.is_leader && <span className="font-display italic text-accent">leader</span>}</p>
+                  <p className="text-xs text-accent">{m.role}{m.is_ready ? <span className="text-muted"> · tayyor</span> : null}</p>
                 </div>
-                <Tag tone={m.status === 'active' ? 'bg-teal/15 text-teal' : m.status === 'left' ? 'bg-danger/15 text-danger' : 'bg-line text-muted'}>
+                <Tag tone={m.status === 'active' ? 'bg-accent/15 text-accent' : m.status === 'left' ? 'bg-danger/15 text-danger' : 'bg-line text-muted'}>
                   {m.status === 'active' ? 'faol' : m.status === 'left' ? 'chiqdi' : 'tugatdi'}
                 </Tag>
               </Link>
@@ -110,8 +110,8 @@ export function AdminTeam() {
           {t.clues.map((c) => (
             <div key={c.id} className="rounded-2xl border border-line bg-surface p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-gold">🔐 {c.role} · {c.owner_name}</p>
-                {c.is_revealed ? <Tag tone="bg-teal/15 text-teal">koʻrsatilgan</Tag> : <Tag>yashirin</Tag>}
+                <p className="text-[13px] text-muted"><span className="font-display text-[15px] italic text-accent">{c.role}</span>, {c.owner_name}</p>
+                {c.is_revealed ? <Tag tone="bg-accent/15 text-accent">koʻrsatilgan</Tag> : <Tag>yashirin</Tag>}
               </div>
               <p className="mt-1.5 text-sm leading-relaxed">{c.content}</p>
             </div>
@@ -127,7 +127,7 @@ export function AdminTeam() {
                 <p className="inline-block rounded-2xl bg-surface-2/70 px-3 py-1.5 text-xs text-muted">{messageText(m)}</p>
               ) : (
                 <div className="rounded-2xl bg-surface-2 px-3.5 py-2">
-                  <p className="text-[11px] font-semibold text-teal">{m.author_name} · {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                  <p className="text-[11px] font-semibold text-accent">{m.author_name} · {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                   <p className="whitespace-pre-line break-words text-[15px]">{messageText(m)}</p>
                 </div>
               )}
@@ -148,7 +148,7 @@ export function AdminTeam() {
                   <span className="text-xs text-muted">{fmtDate(s.created_at)}</span>
                 </div>
                 <p className="mt-2 text-[15px]">{s.answer}</p>
-                {s.review_comment && s.review_comment !== 'wrong_code' && <p className="mt-1 text-xs text-gold">💬 {s.review_comment}</p>}
+                {s.review_comment && s.review_comment !== 'wrong_code' && <p className="mt-1 text-xs text-sage">💬 {s.review_comment}</p>}
               </div>
             )
           })}

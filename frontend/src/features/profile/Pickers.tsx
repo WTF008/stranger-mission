@@ -25,7 +25,6 @@ export function InterestPicker({ value, onChange }: { value: string[]; onChange:
     <div className="flex flex-wrap gap-2">
       {INTERESTS.map((i) => (
         <Chip key={i.id} selected={value.includes(i.id)} onClick={() => toggle(i.id)}>
-          <span aria-hidden>{i.emoji}</span>
           {t(interestKey(i.id))}
         </Chip>
       ))}

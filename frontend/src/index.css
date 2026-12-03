@@ -1,51 +1,76 @@
 @import "tailwindcss";
 
+/* STRANGER MISSION — "night in the old city": deep indigo darkness, one warm lantern light,
+   a muted tile turquoise for quiet states, parchment text. Serif for voice, Onest for UI. */
 @theme {
-  --color-ink: #0a0e17;
-  --color-surface: #121a2b;
-  --color-surface-2: #182236;
-  --color-line: #222d44;
-  --color-text: #e8ecf3;
-  --color-muted: #8a94a7;
-  --color-teal: #2dd4bf;
-  --color-teal-deep: #0f766e;
-  --color-gold: #f5b942;
-  --color-danger: #f87171;
-  --font-display: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #131628;
+  --color-surface: #1a1d33;
+  --color-surface-2: #22263f;
+  --color-line: #2c3150;
+  --color-text: #ece4d2;
+  --color-muted: #9a95af;
+  --color-accent: #e0b062;
+  --color-accent-deep: #6b5330;
+  --color-sage: #84b3ab;
+  --color-danger: #d27c6b;
+  --font-display: "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Onest Variable", "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html, body, #root {
-  background: var(--color-ink);
   color: var(--color-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-
-/* Faint Bukhara-tile lattice (8-point stars) behind headers */
-.girih {
-  background-image:
-    radial-gradient(120% 70% at 50% -10%, rgba(45, 212, 191, 0.18), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%232dd4bf' stroke-opacity='0.07' stroke-width='1'%3E%3Crect x='18' y='18' width='20' height='20'/%3E%3Crect x='18' y='18' width='20' height='20' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");
-  background-repeat: no-repeat, repeat;
+html, body {
+  background-color: var(--color-ink);
+  /* a single lantern glow from above */
+  background-image: radial-gradient(90% 45% at 50% -8%, rgba(224, 176, 98, 0.11), transparent 70%);
+  background-attachment: fixed;
 }
+
+/* fine paper grain over everything */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* legacy hook kept as a no-op: the lantern glow lives on the body now */
+.girih { background: none; }
+
+.font-display { font-feature-settings: "liga", "kern", "lnum"; font-variant-numeric: lining-nums; letter-spacing: -0.01em; }
 
 /* In Telegram full-screen mode its own buttons sit on top of the page: keep content below them. */
 #root { padding-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)); }
 
 .pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px)); }
 
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.rise-2 { animation-delay: 0.06s; }
-.rise-3 { animation-delay: 0.12s; }
-.rise-4 { animation-delay: 0.18s; }
+:focus-visible { outline: 1.5px solid var(--color-accent); outline-offset: 2px; border-radius: 10px; }
 
-@keyframes spin-slow { to { transform: rotate(360deg); } }
-.spin-slow { animation: spin-slow 9s linear infinite; }
+/* The one orchestrated motion: the star draws itself, its fragments joining. */
+@keyframes draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+@keyframes breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.star-draw path, .star-draw rect { stroke-dasharray: var(--len); animation: draw 1.6s cubic-bezier(0.6, 0, 0.2, 1) both; }
+.star-draw .late { animation-delay: 0.45s; }
+.star-loop path, .star-loop rect { stroke-dasharray: var(--len); animation: draw 2.4s cubic-bezier(0.6, 0, 0.2, 1) infinite alternate; }
+.star-loop .late { animation-delay: 0.6s; }
+.breathe { animation: breathe 2.8s ease-in-out infinite; }
+
+/* ink appearing: used once, on the welcome headline */
+@keyframes ink { from { opacity: 0; filter: blur(8px); letter-spacing: 0.04em; } to { opacity: 1; filter: blur(0); letter-spacing: -0.01em; } }
+.ink { animation: ink 1.4s cubic-bezier(0.2, 0.6, 0.2, 1) 0.5s both; }
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.rise { animation: fade 0.5s ease both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise, .spin-slow { animation: none; }
+  .star-draw path, .star-draw rect, .star-loop path, .star-loop rect, .breathe, .ink, .rise { animation: none; stroke-dasharray: none; }
 }

@@ -45,16 +45,14 @@ export function Profile() {
   }
 
   return (
-    <main className="min-h-dvh px-5 pt-6 pb-28">
+    <main className="min-h-dvh px-6 pt-7 pb-28">
       <div className="rise flex items-center gap-4">
         <Avatar name={u.full_name || u.first_name} src={u.photo_url} size={64} />
         <div className="min-w-0">
-          <p className="truncate font-display text-lg">{u.full_name || u.first_name}</p>
+          <p className="truncate font-display text-[28px] font-medium leading-tight">{u.full_name || u.first_name}</p>
           {u.username && <p className="text-sm text-muted">@{u.username}</p>}
           {u.age_confirmed && (
-            <span className="mt-1.5 inline-flex rounded-full bg-teal/10 px-2 py-0.5 text-[11px] font-semibold text-teal">
-              ✓ {t('profile.age')}
-            </span>
+            <p className="mt-1 font-display text-[15px] italic text-accent">{t('profile.age')}</p>
           )}
         </div>
       </div>
@@ -89,16 +87,16 @@ export function Profile() {
         maxLength={300}
         rows={3}
         placeholder={t('onb.profile.bioPlaceholder')}
-        className="w-full resize-none rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-teal focus:outline-none"
+        className="w-full resize-none rounded-xl border border-text/15 bg-transparent px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-accent/70 focus:outline-none"
       />
 
       {save.isError && <p className="mt-3 text-sm text-danger">{t('error.network')}</p>}
       <div className="mt-8 space-y-2">
         <Button onClick={() => save.mutate()} loading={save.isPending} disabled={interests.length === 0}>
-          {saved ? `✓ ${t('common.saved')}` : t('common.save')}
+          {saved ? t('common.saved') : t('common.save')}
         </Button>
       </div>
-      <p className="mt-3 text-center text-xs text-muted/60">{t('profile.editHint')}</p>
+      <p className="mt-3 text-center text-[12px] text-muted/70">{t('profile.editHint')}</p>
     </main>
   )
 }

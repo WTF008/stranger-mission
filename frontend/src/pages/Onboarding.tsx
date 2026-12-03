@@ -52,27 +52,25 @@ export function Onboarding() {
   const changeLang = (l: Lang) => setLang(l)
 
   return (
-    <main className="girih flex min-h-dvh flex-col px-5 pt-6 pb-safe">
+    <main className="flex min-h-dvh flex-col px-6 pt-7 pb-safe">
       <header className="mb-8 flex items-center justify-between">
         <ProgressDots step={step} total={3} />
-        <span className="text-xs text-muted">{t('onb.step', { n: step + 1 })}</span>
+        <span className="text-[12px] text-muted">{t('onb.step', { n: step + 1 })}</span>
       </header>
 
       {step === 0 && (
         <section className="flex flex-1 flex-col">
-          <div className="rise mb-6">
-            <LogoMark size={64} />
+          <div className="mb-8 mt-2">
+            <LogoMark size={84} motion="draw" />
           </div>
-          <h1 className="rise rise-2 whitespace-pre-line font-display text-[30px] leading-[1.15] tracking-tight">
+          <h1 className="ink whitespace-pre-line font-display text-[46px] font-medium leading-[1.02]">
             {t('onb.welcome.title')}
           </h1>
-          <p className="rise rise-3 mt-4 text-[15px] leading-relaxed text-muted">{t('onb.welcome.text')}</p>
-          <ul className="rise rise-4 mt-6 space-y-3">
-            {(['onb.welcome.f1', 'onb.welcome.f2', 'onb.welcome.f3'] as const).map((k, i) => (
-              <li key={k} className="flex items-center gap-3 text-[15px]">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal/10 font-display text-sm text-teal">
-                  {i + 1}
-                </span>
+          <p className="rise mt-5 max-w-[34ch] text-[15px] leading-relaxed text-muted">{t('onb.welcome.text')}</p>
+          <ul className="rise mt-7 divide-y divide-text/10 border-y border-text/10">
+            {(['onb.welcome.f1', 'onb.welcome.f2', 'onb.welcome.f3'] as const).map((k) => (
+              <li key={k} className="flex items-center gap-3 py-3 text-[15px] text-text/90">
+                <span className="h-1 w-1 shrink-0 rotate-45 bg-accent" />
                 {t(k)}
               </li>
             ))}
@@ -89,22 +87,20 @@ export function Onboarding() {
 
       {step === 1 && (
         <section className="flex flex-1 flex-col">
-          <div className="rise mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/30 bg-gold/10 font-display text-lg text-gold">
-            18+
-          </div>
-          <h1 className="rise rise-2 font-display text-2xl">{t('onb.safety.title')}</h1>
-          <p className="rise rise-3 mt-2 text-[15px] text-muted">{t('onb.safety.text')}</p>
-          <ul className="rise rise-4 mt-6 space-y-2.5">
+          <p className="font-display text-[56px] font-medium leading-none text-accent">18+</p>
+          <h1 className="mt-4 font-display text-[34px] font-medium leading-tight">{t('onb.safety.title')}</h1>
+          <p className="mt-2 text-[15px] text-muted">{t('onb.safety.text')}</p>
+          <ul className="mt-6 divide-y divide-text/10 border-y border-text/10">
             {(['onb.safety.r1', 'onb.safety.r2', 'onb.safety.r3', 'onb.safety.r4'] as const).map((k) => (
-              <li key={k} className="flex gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-[14px] leading-snug">
-                <span className="mt-0.5 text-teal">✓</span>
+              <li key={k} className="flex gap-3 py-3 text-[14px] leading-snug text-text/90">
+                <span className="mt-[7px] h-1 w-1 shrink-0 rotate-45 bg-accent" />
                 {t(k)}
               </li>
             ))}
           </ul>
           <label
-            className={`mt-6 flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-4 transition ${
-              adult ? 'border-teal bg-teal/10' : showAdultError ? 'border-danger' : 'border-line bg-surface'
+            className={`mt-6 flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-4 transition ${
+              adult ? 'border-accent/60 bg-accent/5' : showAdultError ? 'border-danger/70' : 'border-text/15'
             }`}
           >
             <input
@@ -115,7 +111,7 @@ export function Onboarding() {
                 setAdult(e.target.checked)
                 setShowAdultError(false)
               }}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-teal"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
             />
             <span className="text-[15px] font-medium leading-snug">{t('onb.safety.confirm')}</span>
           </label>
@@ -139,9 +135,9 @@ export function Onboarding() {
 
       {step === 2 && (
         <form className="flex flex-1 flex-col" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
-          <h1 className="rise font-display text-2xl">{t('onb.profile.title')}</h1>
+          <h1 className="font-display text-[34px] font-medium leading-tight">{t('onb.profile.title')}</h1>
 
-          <div className="rise rise-2 mt-6">
+          <div className="rise mt-6">
             <p className="mb-2.5 text-[13px] font-medium text-muted">{t('onb.profile.city')}</p>
             <Controller
               control={form.control}
@@ -153,7 +149,7 @@ export function Onboarding() {
             )}
           </div>
 
-          <div className="rise rise-3 mt-7">
+          <div className="rise mt-7">
             <div className="mb-2.5 flex items-baseline justify-between">
               <p className="text-[13px] font-medium text-muted">{t('onb.profile.interests')}</p>
               <p className="text-xs text-muted/70">
@@ -170,7 +166,7 @@ export function Onboarding() {
             )}
           </div>
 
-          <div className="rise rise-4 mt-7">
+          <div className="rise mt-7">
             <p className="mb-2.5 text-[13px] font-medium text-muted">
               {t('onb.profile.bio')} <span className="text-muted/60">· {t('common.optional')}</span>
             </p>
@@ -179,7 +175,7 @@ export function Onboarding() {
               maxLength={300}
               rows={3}
               placeholder={t('onb.profile.bioPlaceholder')}
-              className="w-full resize-none rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-teal focus:outline-none"
+              className="w-full resize-none rounded-xl border border-text/15 bg-transparent px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-accent/70 focus:outline-none"
             />
           </div>
 

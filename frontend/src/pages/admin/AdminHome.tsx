@@ -11,7 +11,7 @@ import { FilterChips, StatBox, Tag, TeamRow, UserRow, ago } from './common'
 type Tab = 'overview' | 'users' | 'missions' | 'teams' | 'answers'
 const MISSION_STATUS: Record<string, [string, string]> = {
   draft: ['Qoralama', 'bg-line text-muted'],
-  published: ['Eʼlon qilingan', 'bg-teal/15 text-teal'],
+  published: ['Eʼlon qilingan', 'bg-accent/15 text-accent'],
   closed: ['Yopilgan', 'bg-danger/15 text-danger'],
 }
 
@@ -54,13 +54,13 @@ function OverviewTab({ stats: s }: { stats?: Record<string, number> }) {
       {s && (
         <div className="grid grid-cols-4 gap-2">
           <StatBox label="Jami foydalanuvchi" value={s.users} />
-          <StatBox label="24 soatda faol" value={s.active_24h} tone="text-teal" />
+          <StatBox label="24 soatda faol" value={s.active_24h} tone="text-accent" />
           <StatBox label="24 soatda yangi" value={s.new_24h} />
           <StatBox label="Profil tayyor" value={s.onboarded} />
-          <StatBox label="Navbatda" value={s.waiting} tone={s.waiting ? 'text-gold' : ''} />
-          <StatBox label="Faol jamoa" value={s.open_teams} tone={s.open_teams ? 'text-teal' : ''} />
+          <StatBox label="Navbatda" value={s.waiting} tone={s.waiting ? 'text-sage' : ''} />
+          <StatBox label="Faol jamoa" value={s.open_teams} tone={s.open_teams ? 'text-accent' : ''} />
           <StatBox label="Bajarilgan" value={s.completed_teams} />
-          <StatBox label="Tekshiruvda" value={s.pending_submissions} tone={s.pending_submissions ? 'text-gold' : ''} />
+          <StatBox label="Tekshiruvda" value={s.pending_submissions} tone={s.pending_submissions ? 'text-sage' : ''} />
         </div>
       )}
 
@@ -70,7 +70,7 @@ function OverviewTab({ stats: s }: { stats?: Record<string, number> }) {
           <Link key={e.user_id} to={`/admin/missions/${e.mission_id}`} className="flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{e.name}{e.username && <span className="text-muted"> @{e.username}</span>}</p>
-              <p className="truncate text-xs text-teal">{e.mission_title}</p>
+              <p className="truncate text-xs text-accent">{e.mission_title}</p>
             </div>
             <span className="shrink-0 text-xs text-muted">{ago(e.joined_at)}</span>
           </Link>
@@ -86,7 +86,7 @@ function OverviewTab({ stats: s }: { stats?: Record<string, number> }) {
 
       <div className="flex items-baseline justify-between">
         <SectionTitle>Soʻnggi roʻyxatdan oʻtganlar</SectionTitle>
-        <Link to="/admin?tab=users" className="text-sm text-teal">Hammasi →</Link>
+        <Link to="/admin?tab=users" className="text-sm text-accent">Hammasi</Link>
       </div>
       <div className="space-y-2">
         {recent.data?.items.slice(0, 5).map((u) => <UserRow key={u.id} u={u} />)}
@@ -114,7 +114,7 @@ function UsersTab() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Ism, @username yoki Telegram ID boʻyicha qidirish"
-        className="w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-teal focus:outline-none"
+        className="w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-accent focus:outline-none"
       />
       <div className="mt-3">
         <FilterChips value={status} onChange={setStatus} options={[['all', 'Hammasi'], ['active', 'Faol'], ['blocked', 'Bloklangan']]} />
@@ -146,7 +146,7 @@ function MissionsTab() {
             <p className="mt-1.5 text-xs text-muted">
               👥 {m.min_team_size}–{m.max_team_size} · ⏱ {m.duration_minutes} daq · 🧩 {m.clues.length} clue · {m.verification_type === 'code' ? `kod: ${m.answer_code}` : 'admin tekshiradi'}
             </p>
-            <p className="mt-1 text-xs text-teal">Navbatda: {m.queue_count} · Faol jamoalar: {m.open_teams}</p>
+            <p className="mt-1 text-xs text-accent">Navbatda: {m.queue_count} · Faol jamoalar: {m.open_teams}</p>
           </Link>
         )
       })}
@@ -192,14 +192,14 @@ function AnswerCard({ s }: { s: AdminSubmission }) {
   const reject = useMutation({ mutationFn: () => api.admin.reject(s.id, comment || undefined), onSuccess: done })
   return (
     <Card>
-      <Link to={`/admin/teams/${s.team_id}`} className="text-xs text-teal">{s.mission_title} →</Link>
+      <Link to={`/admin/teams/${s.team_id}`} className="text-xs text-accent">{s.mission_title}</Link>
       <p className="mt-0.5 text-xs text-muted">Jamoa: {s.members.join(', ')} · {ago(s.created_at)}</p>
       <p className="mt-3 whitespace-pre-line rounded-2xl bg-ink px-4 py-3 text-[15px]">{s.answer}</p>
       <input
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         placeholder="Izoh (ixtiyoriy, rad etilsa jamoa koʻradi)"
-        className="mt-3 w-full rounded-2xl border border-line bg-ink px-4 py-3 text-sm text-text placeholder:text-muted/50 focus:border-teal focus:outline-none"
+        className="mt-3 w-full rounded-2xl border border-line bg-ink px-4 py-3 text-sm text-text placeholder:text-muted/50 focus:border-accent focus:outline-none"
       />
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="secondary" onClick={() => reject.mutate()} loading={reject.isPending}>Rad etish</Button>

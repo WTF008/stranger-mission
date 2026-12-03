@@ -2,8 +2,8 @@ import { useCallback, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
-import { Card, SectionTitle } from '../components/ui/Card'
-import { CATEGORY_EMOJI, MissionMeta } from '../components/common/MissionCard'
+import { SectionTitle } from '../components/ui/Card'
+import { MissionMeta } from '../components/common/MissionCard'
 import { haptic, useBackButton } from '../hooks/useTelegram'
 import { api, errorCode } from '../services/api'
 import { useT, type TKey } from '../i18n'
@@ -33,27 +33,22 @@ export function MissionDetails() {
   })
 
   const m = q.data
-  if (!m) return <main className="min-h-dvh px-5 pt-6"><div className="h-64 animate-pulse rounded-3xl bg-surface" /></main>
+  if (!m) return <main className="min-h-dvh px-6 pt-7"><div className="h-64 animate-pulse rounded-2xl bg-surface/60" /></main>
   const sizes = Array.from({ length: m.max_team_size - m.min_team_size + 1 }, (_, i) => m.min_team_size + i)
   const chosen = size ?? m.optimal_team_size
 
   return (
-    <main className="min-h-dvh px-5 pt-6 pb-safe">
-      <div className="girih -mx-5 -mt-6 px-5 pt-6 pb-4">
-        <div className="rise flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal">
-          <span aria-hidden>{CATEGORY_EMOJI[m.category] ?? '⭐'}</span>
-          {t(`cat.${m.category}` as TKey)}
-        </div>
-        <h1 className="rise rise-2 mt-2 font-display text-[26px] leading-tight">{m.title}</h1>
-        <div className="rise rise-3 mt-3"><MissionMeta m={m} /></div>
-      </div>
+    <main className="min-h-dvh px-6 pt-7 pb-safe">
+      <p className="font-display text-[16px] italic text-accent">{t(`cat.${m.category}` as TKey)}</p>
+      <h1 className="mt-1 font-display text-[48px] font-medium leading-[0.98]">{m.title}</h1>
+      <div className="mt-4"><MissionMeta m={m} /></div>
 
-      {m.description && <p className="rise rise-3 mt-2 whitespace-pre-line text-[15px] leading-relaxed text-text/90">{m.description}</p>}
+      {m.description && <p className="mt-6 whitespace-pre-line text-[15px] leading-[1.7] text-text/90">{m.description}</p>}
 
       {m.location_name && (
         <>
           <SectionTitle>{t('mission.location')}</SectionTitle>
-          <p className="text-[15px]">📍 {m.location_name}</p>
+          <p className="text-[15px] text-text/90">{m.location_name}</p>
         </>
       )}
 
@@ -62,7 +57,7 @@ export function MissionDetails() {
           <SectionTitle>{t('mission.roles')}</SectionTitle>
           <div className="flex flex-wrap gap-2">
             {m.roles.map((r) => (
-              <span key={r} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm">{r}</span>
+              <span key={r} className="rounded-full border border-text/15 px-3 py-1 font-display text-[16px] italic text-text/90">{r}</span>
             ))}
           </div>
         </>
@@ -71,7 +66,7 @@ export function MissionDetails() {
       {m.safety_rules && (
         <>
           <SectionTitle>{t('mission.rules')}</SectionTitle>
-          <Card className="border-gold/20 bg-gold/5 text-sm leading-relaxed whitespace-pre-line">{m.safety_rules}</Card>
+          <p className="border-l border-accent/50 pl-4 text-[14px] leading-relaxed whitespace-pre-line text-text/85">{m.safety_rules}</p>
         </>
       )}
 
@@ -85,7 +80,7 @@ export function MissionDetails() {
               haptic('select')
               setSize(n)
             }}
-            className={`rounded-2xl border py-3 font-display text-lg transition ${chosen === n ? 'border-teal bg-teal/15 text-teal' : 'border-line bg-surface'}`}
+            className={`rounded-xl border py-2.5 font-display text-[24px] transition ${chosen === n ? 'border-accent/70 bg-accent/10 text-accent' : 'border-text/15 text-text/80'}`}
           >
             {n}
           </button>

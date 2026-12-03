@@ -34,7 +34,7 @@ function toInput(m: AdminMission): MissionInput {
     max_attempts, safety_rules, clues: clues.map((c) => ({ id: c.id, role: c.role, content: c.content })) }
 }
 
-const inputCls = 'w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-teal focus:outline-none'
+const inputCls = 'w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-accent focus:outline-none'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -168,10 +168,10 @@ export function AdminMissionEdit() {
       </div>
       {form.clues.length < 12 && (
         <button type="button" onClick={() => set('clues', [...form.clues, { role: '', content: '' }])}
-          className="mt-3 w-full rounded-2xl border border-dashed border-line py-3 text-sm text-teal">+ Clue qoʻshish</button>
+          className="mt-3 w-full rounded-2xl border border-dashed border-line py-3 text-sm text-accent">+ Clue qoʻshish</button>
       )}
 
-      {msg && <p className={`mt-5 text-sm ${msg.includes('✓') || msg.includes('tuzildi') ? 'text-teal' : 'text-gold'}`}>{msg}</p>}
+      {msg && <p className={`mt-5 text-sm ${msg.includes('✓') || msg.includes('tuzildi') ? 'text-accent' : 'text-sage'}`}>{msg}</p>}
       <div className="mt-5 space-y-2">
         <Button onClick={() => { setMsg(null); save.mutate() }} loading={save.isPending}>Saqlash</Button>
         {!isNew && status !== 'published' && <Button variant="secondary" onClick={() => publish.mutate()} loading={publish.isPending}>Eʼlon qilish</Button>}

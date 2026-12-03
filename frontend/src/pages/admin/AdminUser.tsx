@@ -61,8 +61,8 @@ export function AdminUser() {
           <p className="truncate font-display text-lg">{u.full_name || u.first_name}</p>
           {u.username && <p className="text-sm text-muted">@{u.username}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {u.is_active ? <Tag tone="bg-teal/15 text-teal">Faol</Tag> : <Tag tone="bg-danger/15 text-danger">Bloklangan</Tag>}
-            {u.is_admin && <Tag tone="bg-gold/15 text-gold">Admin</Tag>}
+            {u.is_active ? <Tag tone="bg-accent/15 text-accent">Faol</Tag> : <Tag tone="bg-danger/15 text-danger">Bloklangan</Tag>}
+            {u.is_admin && <Tag tone="bg-sage/15 text-sage">Admin</Tag>}
             {u.age_confirmed && <Tag>18+ ✓</Tag>}
             {!u.onboarding_completed && <Tag>Onboarding tugamagan</Tag>}
           </div>
@@ -76,7 +76,7 @@ export function AdminUser() {
         <Info label="Daraja / XP" value={`${u.level} · ${u.xp} XP`} />
         <Info label="Roʻyxatdan oʻtgan" value={fmtDate(u.created_at)} />
         <Info label="Oxirgi kirish" value={ago(u.last_login_at)} />
-        {u.waiting_for && <Info label="Navbatda" value={<span className="text-gold">{u.waiting_for}</span>} />}
+        {u.waiting_for && <Info label="Navbatda" value={<span className="text-sage">{u.waiting_for}</span>} />}
       </Card>
 
       {u.interests.length > 0 && (
@@ -97,7 +97,7 @@ export function AdminUser() {
         <>
           <SectionTitle>Badgeʼlar</SectionTitle>
           <div className="flex flex-wrap gap-2">
-            {u.badges.map((b) => <span key={b} className="rounded-full border border-gold/30 bg-gold/10 px-3 py-1.5 text-sm text-gold">{BADGE_UZ[b] ?? b}</span>)}
+            {u.badges.map((b) => <span key={b} className="rounded-full border border-sage/30 bg-sage/10 px-3 py-1.5 text-sm text-sage">{BADGE_UZ[b] ?? b}</span>)}
           </div>
         </>
       )}
@@ -111,7 +111,7 @@ export function AdminUser() {
               <StatusPill status={t.status} />
             </div>
             <p className="mt-1 text-xs text-muted">
-              {t.role}{t.is_leader ? ' · 👑 Leader' : ''}{t.member_status === 'left' ? ' · chiqib ketgan' : ''} · {fmtDate(t.created_at)}
+              {t.role}{t.is_leader ? ', leader' : ''}{t.member_status === 'left' ? ', chiqib ketgan' : ''}, {fmtDate(t.created_at)}
             </p>
           </Link>
         ))}

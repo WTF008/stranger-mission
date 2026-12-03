@@ -1,7 +1,7 @@
 import type { WebApp } from 'telegram-web-app'
 import { useCallback, useEffect, useState } from 'react'
 
-export const BRAND_BG = '#0A0E17'
+export const BRAND_BG = '#131628'
 
 export function getTelegram(): WebApp | undefined {
   return window.Telegram?.WebApp

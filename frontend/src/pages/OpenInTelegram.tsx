@@ -9,18 +9,17 @@ export function OpenInTelegram() {
   const meta = useQuery({ queryKey: ['meta'], queryFn: api.meta, retry: 1 })
   const bot = meta.data?.bot_username
   return (
-    <main className="girih flex min-h-dvh flex-col items-center justify-center gap-6 px-8 text-center">
-      <LogoMark size={72} />
-      <Wordmark className="text-lg" />
-      <div className="max-w-xs space-y-2">
-        <h1 className="font-display text-xl">{t('tg.title')}</h1>
-        <p className="text-sm leading-relaxed text-muted">{t('tg.text')}</p>
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-7 px-8 text-center">
+      <LogoMark size={88} motion="draw" />
+      <Wordmark className="text-[14px]" />
+      <div className="max-w-xs space-y-3">
+        <h1 className="font-display text-[30px] font-medium leading-tight">{t('tg.title')}</h1>
+        <p className="text-[14px] leading-relaxed text-muted">{t('tg.text')}</p>
       </div>
       {bot && (
         <div className="w-full max-w-xs">
-          <Button onClick={() => (window.location.href = `https://t.me/${bot}`)}>
-            {t('tg.open')} · @{bot}
-          </Button>
+          <Button onClick={() => (window.location.href = `https://t.me/${bot}`)}>{t('tg.open')}</Button>
+          <p className="mt-3 text-[13px] text-muted">@{bot}</p>
         </div>
       )}
     </main>

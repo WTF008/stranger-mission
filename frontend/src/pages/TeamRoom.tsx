@@ -3,8 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
-import { LevelBadge } from '../components/ui/Logo'
+import { LevelBadge, LogoMark } from '../components/ui/Logo'
 import { Segmented } from '../components/ui/Segmented'
 import { StatusPill } from '../components/common/StatusPill'
 import { confirmAction } from '../hooks/confirm'
@@ -75,7 +74,7 @@ export function TeamRoom() {
     return (
       <main className="flex min-h-dvh flex-col">
         <Header team={team} />
-        {!online && <p className="bg-gold/10 px-5 py-1.5 text-center text-xs text-gold">{t('team.offline')}</p>}
+        {!online && <p className="px-5 py-1.5 text-center text-[12px] text-danger">{t('team.offline')}</p>}
         <div className="grid flex-1 grid-cols-[minmax(0,1fr)_420px] gap-2">
           <div>
             <div className="px-5 pt-3">
@@ -91,8 +90,8 @@ export function TeamRoom() {
             {left === 'team' && <TeamTab team={team} setTeam={setTeam} />}
             {left === 'clues' && <CluesTab team={team} setTeam={setTeam} />}
           </div>
-          <aside className="sticky top-3 mr-5 mt-3 flex h-[calc(100dvh-8rem)] flex-col self-start overflow-hidden rounded-3xl border border-line bg-surface/40">
-            <p className="border-b border-line px-5 py-3 text-sm font-semibold text-muted">{t('team.tab.chat')}</p>
+          <aside className="sticky top-3 mr-5 mt-3 flex h-[calc(100dvh-8rem)] flex-col self-start overflow-hidden rounded-2xl border border-text/10 bg-surface/40">
+            <p className="border-b border-text/10 px-5 py-3 font-display text-[20px] font-medium">{t('team.tab.chat')}</p>
             <ChatTab team={team} messages={msgQ.data ?? []} panel />
           </aside>
         </div>
@@ -103,7 +102,7 @@ export function TeamRoom() {
   return (
     <main className="flex min-h-dvh flex-col">
       <Header team={team} />
-      {!online && <p className="bg-gold/10 px-5 py-1.5 text-center text-xs text-gold">{t('team.offline')}</p>}
+      {!online && <p className="px-5 py-1.5 text-center text-[12px] text-danger">{t('team.offline')}</p>}
       <div className="px-5 pt-3">
         <Segmented<Tab>
           value={tab}
@@ -127,21 +126,18 @@ function Header({ team }: { team: TeamDetail }) {
   const voteLeft = useCountdown(team.vote.open ? team.vote.deadline : null, team.server_time)
   const missionLeft = useCountdown(team.status === 'MISSION_ACTIVE' ? team.deadline_at : null, team.server_time)
   return (
-    <header className="girih px-5 pt-5 pb-3">
-      <div className="flex items-start justify-between gap-3">
+    <header className="px-5 pt-5 pb-2">
+      <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate font-display text-lg leading-tight">{team.mission.title}</p>
-          <div className="mt-1.5"><StatusPill status={team.status} /></div>
+          <p className="truncate font-display text-[30px] font-medium leading-none">{team.mission.title}</p>
+          <div className="mt-2"><StatusPill status={team.status} /></div>
         </div>
-        {missionLeft !== null && (
-          <div className="shrink-0 rounded-2xl border border-teal/30 bg-teal/10 px-3 py-2 text-right">
-            <p className="text-[10px] uppercase tracking-wider text-teal/80">{t('team.timeLeft')}</p>
-            <p className={`font-display text-lg tabular-nums ${missionLeft < 600 ? 'text-gold' : 'text-teal'}`}>{fmtDuration(missionLeft)}</p>
-          </div>
-        )}
-        {voteLeft !== null && missionLeft === null && (
-          <div className="shrink-0 rounded-2xl border border-gold/30 bg-gold/10 px-3 py-2 font-display text-lg tabular-nums text-gold">
-            {fmtDuration(voteLeft)}
+        {(missionLeft !== null || voteLeft !== null) && (
+          <div className="shrink-0 text-right">
+            <p className="text-[11px] text-muted">{missionLeft !== null ? t('team.timeLeft') : t('team.voteTimer')}</p>
+            <p className={`font-display text-[34px] font-medium leading-none tabular-nums ${missionLeft !== null && missionLeft < 600 ? 'text-danger' : 'text-accent'}`}>
+              {fmtDuration((missionLeft ?? voteLeft)!)}
+            </p>
           </div>
         )}
       </div>
@@ -152,13 +148,16 @@ function Header({ team }: { team: TeamDetail }) {
 function MemberRow({ m, right }: { m: TeamDetail['members'][number]; right?: React.ReactNode }) {
   const t = useT()
   return (
-    <li className={`flex items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 ${m.status === 'left' ? 'opacity-40' : ''}`}>
+    <li className={`flex items-center gap-3 py-3 ${m.status === 'left' ? 'opacity-40' : ''}`}>
       <Avatar name={m.full_name || m.first_name} src={m.photo_url} size={40} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-medium">
-          {m.first_name} {m.is_me && <span className="text-muted">({t('team.you')})</span>} {m.is_leader && <span title={t('team.leader')}>👑</span>}
+        <p className="truncate text-[15px]">
+          {m.first_name} {m.is_me && <span className="text-muted">({t('team.you')})</span>}
+          {m.is_leader && <span className="ml-1.5 font-display text-[15px] italic text-accent">{t('team.leaderMark')}</span>}
         </p>
-        <p className="truncate text-xs text-teal">{m.role}{m.is_ready && <span className="text-muted"> · ✓ {t('team.isReady')}</span>}</p>
+        <p className="truncate font-display text-[15px] italic text-muted">
+          {m.role}{m.is_ready && <span className="not-italic text-sage"> — {t('team.isReady')}</span>}
+        </p>
       </div>
       {right}
     </li>
@@ -190,40 +189,40 @@ function TeamTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail)
   return (
     <section className="flex-1 px-5 pt-5 pb-safe">
       {team.vote.open && team.is_member && (
-        <Card className="rise mb-4 border-gold/25">
-          <h2 className="font-display text-lg">{t('team.voteTitle')}</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">{t('team.voteText')}</p>
-          {team.vote.my_vote && <p className="mt-2 text-sm text-teal">✓ {t('team.voted')}</p>}
-        </Card>
+        <div className="mb-5">
+          <h2 className="font-display text-[26px] font-medium leading-tight">{t('team.voteTitle')}</h2>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{t('team.voteText')}</p>
+          {team.vote.my_vote && <p className="mt-2 font-display text-[16px] italic text-accent">{t('team.voted')}</p>}
+        </div>
       )}
 
       {team.status === 'READY' && team.is_member && (
-        <Card className="rise mb-4">
-          <h2 className="font-display text-lg">{t('team.readyTitle')}</h2>
-          <p className="mt-1 text-sm leading-relaxed text-muted">{t('team.readyText')}</p>
+        <div className="mb-5">
+          <h2 className="font-display text-[26px] font-medium leading-tight">{t('team.readyTitle')}</h2>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{t('team.readyText')}</p>
           <div className="mt-4 space-y-2">
             {!me?.is_ready && <Button onClick={() => ready.mutate()} loading={ready.isPending}>{t('team.ready')}</Button>}
             {team.leader_id === myId && (
               <Button variant={me?.is_ready ? 'primary' : 'secondary'} onClick={() => start.mutate()} loading={start.isPending}>
-                🚀 {t('team.start')}
+                {t('team.start')}
               </Button>
             )}
           </div>
-        </Card>
+        </div>
       )}
 
       {team.status === 'MISSION_ACTIVE' && team.is_member && <SubmitCard team={team} setTeam={setTeam} />}
 
       {team.status === 'SUBMITTED' && (
-        <Card className="rise mb-4 border-sky-400/30 text-center">
-          <p className="text-3xl">⏳</p>
-          <p className="mt-2 text-[15px]">{t('team.pending')}</p>
-        </Card>
+        <div className="mb-5 flex items-center gap-4 rounded-2xl border border-sage/25 p-5">
+          <LogoMark size={44} motion="loop" missing={false} />
+          <p className="font-display text-[19px] italic leading-snug text-text/90">{t('team.pending')}</p>
+        </div>
       )}
 
       {!isOpen && <ResultCard team={team} />}
 
-      <ul className="space-y-2">
+      <ul className="divide-y divide-text/10 border-y border-text/10">
         {team.members.map((m) => (
           <MemberRow
             key={m.user_id}
@@ -232,19 +231,19 @@ function TeamTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail)
               team.vote.open && team.is_member && m.status === 'active' ? (
                 <div className="flex items-center gap-2">
                   {team.vote.counts[m.user_id] ? (
-                    <span className="text-xs text-gold">{t('team.votes', { n: team.vote.counts[m.user_id] })}</span>
+                    <span className="text-[12px] text-muted">{t('team.votes', { n: team.vote.counts[m.user_id] })}</span>
                   ) : null}
                   {!team.vote.my_vote ? (
                     <button
                       type="button"
                       onClick={() => vote.mutate(m.user_id)}
                       disabled={vote.isPending}
-                      className="rounded-xl bg-gold/15 px-3 py-2 text-xs font-semibold text-gold active:scale-95"
+                      className="rounded-full border border-accent/50 px-3.5 py-1.5 text-[13px] text-accent active:scale-95"
                     >
                       {t('team.vote')}
                     </button>
                   ) : team.vote.my_vote === m.user_id ? (
-                    <span className="text-lg text-gold">✓</span>
+                    <span className="h-2 w-2 rotate-45 bg-accent" aria-label={t('team.voted')} />
                   ) : null}
                 </div>
               ) : null
@@ -252,7 +251,7 @@ function TeamTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail)
           />
         ))}
       </ul>
-      {team.vote.open && <p className="mt-2 text-center text-xs text-muted">{team.vote.voters}/{active.length}</p>}
+      {team.vote.open && <p className="mt-2 text-right text-[12px] text-muted">{team.vote.voters} / {active.length}</p>}
 
       {isOpen && team.is_member && (
         <button
@@ -260,7 +259,7 @@ function TeamTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail)
           onClick={async () => {
             if (await confirmAction(t('team.leaveConfirm'))) leave.mutate()
           }}
-          className="mt-8 w-full py-3 text-sm text-danger/80"
+          className="mt-10 w-full py-3 text-[13px] text-muted underline decoration-text/20 underline-offset-4 hover:text-danger"
         >
           {t('team.leave')}
         </button>
@@ -289,8 +288,8 @@ function SubmitCard({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDeta
   })
   const last = team.submissions[0]
   return (
-    <Card className="rise mb-4 border-teal/25">
-      <h2 className="font-display text-lg">{t('team.submitTitle')}</h2>
+    <div className="mb-6">
+      <h2 className="font-display text-[26px] font-medium leading-tight">{t('team.submitTitle')}</h2>
       {team.can_submit ? (
         <>
           <input
@@ -301,7 +300,7 @@ function SubmitCard({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDeta
             }}
             maxLength={200}
             placeholder={t('team.submitPlaceholder')}
-            className={`mt-3 w-full rounded-2xl border bg-ink px-4 py-3.5 font-display text-lg tracking-wide text-text placeholder:font-sans placeholder:text-sm placeholder:tracking-normal placeholder:text-muted/50 focus:outline-none ${wrong ? 'border-danger' : 'border-line focus:border-teal'}`}
+            className={`mt-4 w-full border-b bg-transparent px-1 py-3 font-display text-[30px] tracking-[0.12em] text-text placeholder:font-sans placeholder:text-[15px] placeholder:tracking-normal placeholder:text-muted/50 focus:outline-none ${wrong ? 'border-danger' : 'border-text/25 focus:border-accent'}`}
           />
           {wrong && <p className="mt-2 text-sm text-danger">{t('team.wrong')}</p>}
           <div className="mt-3">
@@ -311,11 +310,11 @@ function SubmitCard({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDeta
       ) : (
         <p className="mt-2 text-sm leading-relaxed text-muted">{t('team.leaderSubmits')}</p>
       )}
-      {team.attempts_left !== null && <p className="mt-3 text-xs text-muted">{t('team.attemptsLeft', { n: team.attempts_left })}</p>}
+      {team.attempts_left !== null && <p className="mt-3 text-[12px] text-muted">{t('team.attemptsLeft', { n: team.attempts_left })}</p>}
       {last?.status === 'rejected' && last.review_comment && last.review_comment !== 'wrong_code' && (
-        <p className="mt-2 text-sm text-gold">💬 {last.review_comment}</p>
+        <p className="mt-2 border-l border-sage/60 pl-3 font-display text-[16px] italic text-text/85">{last.review_comment}</p>
       )}
-    </Card>
+    </div>
   )
 }
 
@@ -330,19 +329,33 @@ function ResultCard({ team }: { team: TeamDetail }) {
   }, [ok, setUser])
   const title = ok ? t('team.completed') : t(({ FAILED: 'team.failed', EXPIRED: 'team.expired', CANCELLED: 'team.cancelled' } as Record<string, TKey>)[team.status] ?? 'team.cancelled')
   return (
-    <Card className={`rise mb-5 overflow-hidden text-center ${ok ? 'border-teal/40 bg-gradient-to-b from-teal/15 to-surface' : ''}`}>
-      <p className="text-5xl">{ok ? '🏆' : '⌛'}</p>
-      <h2 className="mt-3 font-display text-xl">{title}</h2>
+    <div className="mb-8 flex flex-col items-center pt-4 text-center">
+      <LogoMark size={96} motion="draw" missing={!ok} />
+      <h2 className="mt-6 font-display text-[40px] font-medium leading-none">{title}</h2>
       {ok && (
-        <div className="mt-4 flex items-center justify-center gap-3">
+        <div className="mt-5 flex items-center justify-center gap-3">
           <LevelBadge level={user?.level ?? 1} size={52} />
-          <p className="font-display text-2xl text-gold">+{team.mission.xp_reward} XP</p>
+          <p className="font-display text-[34px] font-medium text-accent">+{team.mission.xp_reward} XP</p>
         </div>
       )}
-      <div className="mt-5">
+      <div className="mt-7 w-full">
         <Button variant={ok ? 'primary' : 'secondary'} onClick={() => navigate('/missions')}>{t('team.back')}</Button>
       </div>
-    </Card>
+    </div>
+  )
+}
+
+/** Wax seal: closed until the mission starts, then broken. */
+function Seal({ open }: { open: boolean }) {
+  return (
+    <div className={`absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full ${open ? 'border border-accent/40' : 'bg-accent-deep shadow-[inset_0_0_0_3px_rgba(224,176,98,0.35)]'}`} aria-hidden>
+      <svg width="20" height="20" viewBox="-32 -32 64 64">
+        <g fill="none" stroke="#E0B062" strokeWidth="3" strokeOpacity={open ? 0.7 : 0.9}>
+          <rect x="-15" y="-15" width="30" height="30" />
+          <rect x="-15" y="-15" width="30" height="30" transform="rotate(45)" />
+        </g>
+      </svg>
+    </div>
   )
 }
 
@@ -352,25 +365,26 @@ function CluesTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail
   const started = !['LEADER_VOTING', 'READY'].includes(team.status)
   return (
     <section className="flex-1 px-5 pt-5 pb-safe">
-      <p className="text-[13px] font-medium text-muted">{t('team.myRole')}</p>
-      <p className="font-display text-2xl text-teal">{team.my_role ?? '—'}</p>
+      <p className="text-[12px] text-muted">{t('team.myRole')}</p>
+      <p className="font-display text-[40px] font-medium italic leading-tight text-accent">{team.my_role ?? '—'}</p>
 
       <div className="mt-4 space-y-3">
-        {team.my_clues.length === 0 && <Card className="text-sm text-muted">{t('team.noClue')}</Card>}
+        {team.my_clues.length === 0 && <p className="font-display text-[18px] italic text-muted">{t('team.noClue')}</p>}
         {team.my_clues.map((c) => (
-          <div key={c.id} className="relative overflow-hidden rounded-3xl border border-gold/30 bg-gradient-to-br from-surface-2 to-surface p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gold">🔐 {c.role}</p>
+          <div key={c.id} className="relative overflow-hidden rounded-2xl border border-accent/20 bg-[linear-gradient(160deg,rgba(236,228,210,0.06),rgba(236,228,210,0.015))] p-6 pr-16">
+            <Seal open={Boolean(started && c.content)} />
+            <p className="font-display text-[17px] italic text-accent">{c.role}</p>
             {started && c.content ? (
               <>
-                <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{c.content}</p>
+                <p className="mt-3 whitespace-pre-line font-display text-[21px] leading-[1.35] text-text">{c.content}</p>
                 {OPEN.includes(team.status) && team.is_member && (
                   c.is_revealed ? (
-                    <p className="mt-3 text-xs text-teal">✓ {t('team.shared')}</p>
+                    <p className="mt-4 text-[13px] text-sage">{t('team.shared')}</p>
                   ) : (
                     <button
                       type="button"
                       onClick={() => reveal.mutate(c.id)}
-                      className="mt-3 rounded-xl bg-teal/15 px-3 py-2 text-xs font-semibold text-teal active:scale-95"
+                      className="mt-4 rounded-full border border-accent/50 px-4 py-1.5 text-[13px] text-accent active:scale-95"
                     >
                       {t('team.share')}
                     </button>
@@ -378,7 +392,10 @@ function CluesTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail
                 )}
               </>
             ) : (
-              <p className="mt-2 select-none text-[15px] text-muted blur-[1px]">{t('team.cluesLocked')}</p>
+              <div className="mt-4 space-y-2.5" aria-label={t('team.cluesLocked')}>
+                {[92, 78, 85, 40].map((w, i) => <div key={i} className="h-2.5 rounded-sm bg-text/10" style={{ width: `${w}%` }} />)}
+                <p className="pt-2 text-[13px] text-muted">{t('team.cluesLocked')}</p>
+              </div>
             )}
           </div>
         ))}
@@ -386,13 +403,13 @@ function CluesTab({ team, setTeam }: { team: TeamDetail; setTeam: (d: TeamDetail
 
       {started && (
         <>
-          <h3 className="mb-3 mt-7 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">{t('team.teamClues')}</h3>
-          {team.revealed_clues.length === 0 && <p className="text-sm text-muted">{t('team.noTeamClues')}</p>}
-          <div className="space-y-2">
+          <h3 className="mb-3 mt-9 font-display text-[22px] font-medium">{t('team.teamClues')}</h3>
+          {team.revealed_clues.length === 0 && <p className="text-[14px] text-muted">{t('team.noTeamClues')}</p>}
+          <div className="divide-y divide-text/10 border-y border-text/10">
             {team.revealed_clues.map((c) => (
-              <div key={c.id} className="rounded-2xl border border-line bg-surface p-4">
-                <p className="text-xs text-teal">{c.owner_name} · {c.role}</p>
-                <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed">{c.content}</p>
+              <div key={c.id} className="py-4">
+                <p className="text-[13px] text-muted">{c.owner_name}, <span className="font-display text-[15px] italic text-accent">{c.role}</span></p>
+                <p className="mt-1.5 whitespace-pre-line font-display text-[19px] leading-snug">{c.content}</p>
               </div>
             ))}
           </div>
@@ -410,9 +427,9 @@ function SystemLine({ msg }: { msg: ChatMessage }) {
   const text = t(`sys.${key}` as TKey, p)
   return (
     <li className="mx-auto max-w-[85%] text-center">
-      <p className="inline-block rounded-2xl bg-surface-2/70 px-3 py-1.5 text-xs leading-relaxed text-muted">{text}</p>
+      <p className="inline-block px-3 py-1 font-display text-[15px] italic leading-snug text-muted">{text}</p>
       {key === 'clue_revealed' && params?.content && (
-        <p className="mt-1.5 rounded-2xl border border-gold/25 bg-gold/5 px-3 py-2 text-left text-sm leading-relaxed text-text">{String(params.content)}</p>
+        <p className="mt-1.5 rounded-xl border border-accent/20 bg-text/[0.03] px-4 py-3 text-left font-display text-[18px] leading-snug text-text">{String(params.content)}</p>
       )}
     </li>
   )
@@ -445,16 +462,16 @@ function ChatTab({ team, messages, panel = false }: { team: TeamDetail; messages
   return (
     <section className={panel ? 'flex min-h-0 flex-1 flex-col' : 'flex flex-1 flex-col'}>
       <ul className={`flex-1 space-y-3 px-5 pt-4 pb-4 ${panel ? 'overflow-y-auto' : ''}`}>
-        {messages.length === 0 && <li className="pt-10 text-center text-sm text-muted">{t('team.chatEmpty')}</li>}
+        {messages.length === 0 && <li className="pt-10 text-center font-display text-[18px] italic text-muted">{t('team.chatEmpty')}</li>}
         {messages.map((m) =>
           m.kind === 'system' ? (
             <SystemLine key={m.id} msg={m} />
           ) : (
             <li key={m.id} className={`flex ${m.user_id === myId ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 ${m.user_id === myId ? 'rounded-br-md bg-teal text-ink' : 'rounded-bl-md bg-surface-2'}`}>
-                {m.user_id !== myId && <p className="mb-0.5 text-[11px] font-semibold text-teal">{m.author_name}</p>}
+              <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 ${m.user_id === myId ? 'rounded-br-sm border border-accent/25 bg-accent/[0.12]' : 'rounded-bl-sm bg-surface-2/80'}`}>
+                {m.user_id !== myId && <p className="mb-0.5 text-[12px] text-accent/90">{m.author_name}</p>}
                 <p className="whitespace-pre-line break-words text-[15px] leading-snug">{String(m.content)}</p>
-                <p className={`mt-0.5 text-right text-[10px] ${m.user_id === myId ? 'text-ink/60' : 'text-muted'}`}>
+                <p className="mt-0.5 text-right text-[10px] text-muted">
                   {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
@@ -479,12 +496,12 @@ function ChatTab({ team, messages, panel = false }: { team: TeamDetail; messages
             onChange={(e) => setText(e.target.value)}
             maxLength={1000}
             placeholder={t('team.chatPlaceholder')}
-            className="min-w-0 flex-1 rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-teal focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-text/15 bg-transparent px-4 py-3 text-[15px] text-text placeholder:text-muted/50 focus:border-accent/70 focus:outline-none"
           />
           <button
             type="submit"
             disabled={!text.trim()}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal text-ink disabled:opacity-40"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-ink disabled:opacity-30"
             aria-label="Send"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z" /></svg>

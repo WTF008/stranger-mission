@@ -1,15 +1,14 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Avatar } from '../components/ui/Avatar'
-import { Card, SectionTitle } from '../components/ui/Card'
-import { LevelBadge } from '../components/ui/Logo'
-import { MissionCard } from '../components/common/MissionCard'
+import { Button } from '../components/ui/Button'
+import { SectionTitle } from '../components/ui/Card'
+import { LevelBadge, LogoMark } from '../components/ui/Logo'
+import { MissionCard, MissionMeta } from '../components/common/MissionCard'
 import { cityKey } from '../features/profile/options'
 import { api } from '../services/api'
 import { useAuth } from '../store/auth'
 import { useT, type TKey } from '../i18n'
-
-const BADGE_EMOJI: Record<string, string> = { FIRST_MISSION: '🎯', STRANGER_FRIEND: '🤝', PERFECT_TEAM: '💎', TEAM_LEADER: '👑' }
 
 export function Home() {
   const t = useT()
@@ -20,54 +19,69 @@ export function Home() {
   const span = user.next_level_xp ? user.next_level_xp - user.level_min_xp : 1
   const progress = user.next_level_xp ? Math.min(100, ((user.xp - user.level_min_xp) / span) * 100) : 100
   const ps = play.data
+  const [featured, ...rest] = missions.data ?? []
 
   return (
-    <main className="min-h-dvh pb-28">
-      <div className="girih px-5 pt-6 pb-2">
-        <header className="rise flex items-center gap-3">
-          <Link to="/profile" aria-label={t('profile.title')}>
-            <Avatar name={user.full_name || user.first_name} src={user.photo_url} size={52} />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-lg leading-tight">{t('home.hello', { name: user.first_name })}</p>
-            {user.city && <p className="mt-0.5 text-sm text-muted">📍 {t(cityKey(user.city))}</p>}
-          </div>
-        </header>
+    <main className="min-h-dvh px-6 pt-6 pb-28">
+      <header className="flex items-center gap-3">
+        <Link to="/profile" aria-label={t('profile.title')}>
+          <Avatar name={user.full_name || user.first_name} src={user.photo_url} size={44} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-[22px] font-medium leading-tight">{t('home.hello', { name: user.first_name })}</p>
+          {user.city && <p className="text-[13px] text-muted">{t(cityKey(user.city))}</p>}
+        </div>
+        <Link to="/profile" aria-label={t('home.level', { n: user.level })}>
+          <LevelBadge level={user.level} size={48} />
+        </Link>
+      </header>
 
-        <Card className="rise rise-2 mt-6 overflow-hidden">
-          <div className="flex items-center gap-4">
-            <LevelBadge level={user.level} />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-teal">{t('home.level', { n: user.level })}</p>
-              <p className="truncate font-display text-[17px]">{user.level_name}</p>
-              <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-line">
-                <div className="h-full rounded-full bg-gradient-to-r from-teal to-gold transition-all" style={{ width: `${progress}%` }} />
-              </div>
-              <p className="mt-1.5 flex justify-between text-xs text-muted">
-                <span>{user.xp} XP</span>
-                <span>{user.next_level_xp ? t('home.xpToNext', { n: user.next_level_xp - user.xp }) : t('home.maxLevel')}</span>
-              </p>
+      {/* Hero: the player's live state, or the next mission as an invitation */}
+      <section className="mt-10">
+        {ps && ps.state !== 'idle' ? (
+          <div className="relative overflow-hidden rounded-2xl border border-accent/25 bg-accent/[0.04] p-6">
+            <div className="absolute -right-6 -top-6 opacity-40"><LogoMark size={130} motion="loop" missing={false} /></div>
+            <p className="font-display text-[15px] italic text-accent">{ps.state === 'in_team' ? t('state.inTeam') : t('state.waiting')}</p>
+            <h1 className="mt-1 max-w-[14ch] font-display text-[38px] font-medium leading-[1.02]">
+              {ps.state === 'in_team' ? t('home.heroTeam') : t('home.heroQueue')}
+            </h1>
+            <div className="mt-6">
+              <Link to={ps.state === 'in_team' ? `/team/${ps.team_id}` : '/queue'} className="block">
+                <Button>{ps.state === 'in_team' ? t('home.backToTeam') : t('home.backToQueue')}</Button>
+              </Link>
             </div>
           </div>
-        </Card>
-      </div>
-
-      <div className="px-5">
-        {ps && ps.state !== 'idle' && (
-          <Link
-            to={ps.state === 'in_team' ? `/team/${ps.team_id}` : '/queue'}
-            className="rise mt-4 flex items-center gap-3 rounded-3xl border border-teal/40 bg-teal/10 p-4"
-          >
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-60" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-teal" />
-            </span>
-            <span className="flex-1 text-[15px] font-medium">{ps.state === 'in_team' ? t('state.inTeam') : t('state.waiting')}</span>
-            <span className="text-sm font-semibold text-teal">{t('state.open')} →</span>
-          </Link>
+        ) : featured ? (
+          <div>
+            <p className="font-display text-[16px] italic text-accent">{t('home.next')}</p>
+            <h1 className="mt-1 font-display text-[50px] font-medium leading-[0.98]">{featured.title}</h1>
+            {featured.description && <p className="mt-4 line-clamp-3 max-w-[38ch] text-[15px] leading-relaxed text-muted">{featured.description}</p>}
+            <div className="mt-4"><MissionMeta m={featured} /></div>
+            <div className="mt-6">
+              <Link to={`/missions/${featured.id}`} className="block"><Button>{t('home.open')}</Button></Link>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <h1 className="max-w-[16ch] font-display text-[40px] font-medium leading-[1.02]">{t('home.sealed')}</h1>
+            <p className="mt-4 text-[15px] text-muted">{t('mission.empty')}</p>
+          </div>
         )}
+      </section>
 
-        <div className="rise rise-3 mt-4 grid grid-cols-3 gap-2.5">
+      {/* Progress, quietly */}
+      <section className="mt-12 border-t border-text/10 pt-6">
+        <div className="flex items-baseline justify-between">
+          <p className="font-display text-[22px] font-medium">{user.level_name}</p>
+          <p className="text-[13px] text-muted">{user.xp} XP</p>
+        </div>
+        <div className="mt-3 h-px w-full bg-text/10">
+          <div className="h-px bg-accent transition-all" style={{ width: `${Math.max(progress, 2)}%` }} />
+        </div>
+        <p className="mt-2 text-[12px] text-muted">
+          {user.next_level_xp ? t('home.xpToNext', { n: user.next_level_xp - user.xp }) : t('home.maxLevel')}
+        </p>
+        <dl className="mt-7 grid grid-cols-3">
           {(
             [
               ['home.stats.missions', stats.data?.missions_completed ?? 0],
@@ -75,45 +89,44 @@ export function Home() {
               ['home.stats.badges', stats.data?.badges.length ?? 0],
             ] as const
           ).map(([k, v]) => (
-            <div key={k} className="rounded-2xl border border-line bg-surface px-3 py-3.5 text-center">
-              <p className="font-display text-xl">{v}</p>
-              <p className="mt-0.5 text-xs text-muted">{t(k)}</p>
+            <div key={k}>
+              <dd className="font-display text-[34px] font-medium leading-none">{v}</dd>
+              <dt className="mt-1 text-[12px] text-muted">{t(k)}</dt>
             </div>
           ))}
-        </div>
-
+        </dl>
         {stats.data && stats.data.badges.length > 0 && (
-          <>
-            <SectionTitle>{t('home.badges')}</SectionTitle>
-            <div className="flex flex-wrap gap-2">
-              {stats.data.badges.map((b) => (
-                <span key={b} className="rounded-full border border-gold/30 bg-gold/10 px-3 py-1.5 text-sm text-gold">
-                  {BADGE_EMOJI[b] ?? '🏅'} {t(`badge.${b}` as TKey)}
-                </span>
-              ))}
-            </div>
-          </>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {stats.data.badges.map((b) => (
+              <span key={b} className="rounded-full border border-accent/30 px-3 py-1 font-display text-[15px] italic text-accent">
+                {t(`badge.${b}` as TKey)}
+              </span>
+            ))}
+          </div>
         )}
+      </section>
 
-        <div className="flex items-baseline justify-between">
-          <SectionTitle>{t('home.missions')}</SectionTitle>
-          <Link to="/missions" className="text-sm text-teal">{t('home.seeAll')} →</Link>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {missions.data?.slice(0, 4).map((m) => <MissionCard key={m.id} m={m} />)}
-          {missions.data && missions.data.length === 0 && <p className="text-sm text-muted">{t('mission.empty')}</p>}
-        </div>
+      {rest.length > 0 && (
+        <>
+          <div className="flex items-baseline justify-between">
+            <SectionTitle>{t('home.more')}</SectionTitle>
+            <Link to="/missions" className="text-[13px] text-accent">{t('home.seeAll')}</Link>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {rest.slice(0, 4).map((m) => <MissionCard key={m.id} m={m} />)}
+          </div>
+        </>
+      )}
 
-        <SectionTitle>{t('home.howItWorks')}</SectionTitle>
-        <ol className="space-y-2.5">
-          {(['home.how1', 'home.how2', 'home.how3'] as const).map((k, i) => (
-            <li key={k} className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5 text-[14px]">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal/10 font-display text-xs text-teal">{i + 1}</span>
-              {t(k)}
-            </li>
-          ))}
-        </ol>
-      </div>
+      <SectionTitle>{t('home.howItWorks')}</SectionTitle>
+      <ol className="divide-y divide-text/10 border-y border-text/10">
+        {(['home.how1', 'home.how2', 'home.how3'] as const).map((k, i) => (
+          <li key={k} className="flex items-baseline gap-4 py-3.5 text-[15px] text-text/90">
+            <span className="w-4 shrink-0 font-display text-[20px] text-accent">{i + 1}</span>
+            {t(k)}
+          </li>
+        ))}
+      </ol>
     </main>
   )
 }

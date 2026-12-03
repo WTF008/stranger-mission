@@ -7,15 +7,13 @@ export function ErrorScreen({ code, onRetry }: { code: string; onRetry: () => vo
   const text =
     code === 'INIT_DATA_EXPIRED' ? t('error.expired') : code === 'NETWORK' ? t('error.network') : code === 'USER_BLOCKED' ? t('error.blocked') : t('error.generic')
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-8 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-8 text-center">
       <LogoMark size={64} />
-      <h1 className="font-display text-lg">{t('error.title')}</h1>
-      <p className="max-w-xs text-sm leading-relaxed text-muted">{text}</p>
-      <p className="font-mono text-[11px] text-muted/60">{code}</p>
+      <h1 className="font-display text-[28px] font-medium">{t('error.title')}</h1>
+      <p className="max-w-xs text-[14px] leading-relaxed text-muted">{text}</p>
+      <p className="text-[11px] text-muted/50">{code}</p>
       <div className="w-full max-w-xs">
-        <Button variant="secondary" onClick={onRetry}>
-          {t('common.retry')}
-        </Button>
+        <Button variant="secondary" onClick={onRetry}>{t('common.retry')}</Button>
       </div>
     </main>
   )

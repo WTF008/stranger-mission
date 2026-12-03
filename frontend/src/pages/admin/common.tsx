@@ -11,7 +11,7 @@ export const CITY_UZ: Record<string, string> = {
   bukhara: 'Buxoro', tashkent: 'Toshkent', samarkand: 'Samarqand', navoi: 'Navoiy', khiva: 'Xiva', other: 'Boshqa',
 }
 export const BADGE_UZ: Record<string, string> = {
-  FIRST_MISSION: '🎯 Birinchi missiya', STRANGER_FRIEND: '🤝 Stranger Friend', PERFECT_TEAM: '💎 Perfect Team', TEAM_LEADER: '👑 Team Leader',
+  FIRST_MISSION: 'Birinchi missiya', STRANGER_FRIEND: 'Stranger Friend', PERFECT_TEAM: 'Perfect Team', TEAM_LEADER: 'Team Leader',
 }
 
 export function fmtDate(iso: string | null | undefined): string {
@@ -65,7 +65,7 @@ export function UserRow({ u }: { u: AdminUser }) {
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         {!u.is_active && <Tag tone="bg-danger/15 text-danger">Bloklangan</Tag>}
-        {u.is_admin && <Tag tone="bg-gold/15 text-gold">Admin</Tag>}
+        {u.is_admin && <Tag tone="bg-sage/15 text-sage">Admin</Tag>}
         {u.is_active && !u.onboarding_completed && <Tag>Onboarding</Tag>}
       </div>
     </Link>
@@ -80,7 +80,7 @@ export function TeamRow({ t }: { t: AdminTeam }) {
         <StatusPill status={t.status} />
       </div>
       <p className="mt-1.5 text-xs text-muted">
-        {t.members.map((m) => `${m.name}${t.leader_id === m.user_id ? ' 👑' : ''}${m.status === 'left' ? ' (chiqdi)' : ''}`).join(', ')}
+        {t.members.map((m) => `${m.name}${t.leader_id === m.user_id ? ' (leader)' : ''}${m.status === 'left' ? ' (chiqdi)' : ''}`).join(', ')}
       </p>
       <p className="mt-0.5 text-[11px] text-muted/60">{fmtDate(t.created_at)}</p>
     </Link>
